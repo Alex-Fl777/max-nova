@@ -1,0 +1,85 @@
+permit:
+  name: Permit join
+  description: Open Zigbee network for new devices to join.
+  fields:
+    duration:
+      name: Duration
+      description: Seconds to keep network open (0-254).
+      default: 60
+      selector:
+        number:
+          min: 0
+          max: 254
+remove_device:
+  name: Remove device
+  description: Remove a Zigbee device by IEEE address.
+  fields:
+    ieee:
+      name: IEEE address
+      required: true
+      selector:
+        text:
+group_add:
+  name: Add to group
+  description: Add a Zigbee device endpoint to a group (ZCL 0x0004).
+  fields:
+    nwk:
+      name: NWK address
+      required: true
+    endpoint:
+      name: Endpoint
+      default: 1
+    group_id:
+      name: Group ID
+      required: true
+    name:
+      name: Group name
+      default: ""
+group_remove:
+  name: Remove from group
+  description: Remove a Zigbee device endpoint from a group (ZCL 0x0004).
+  fields:
+    nwk:
+      name: NWK address
+      required: true
+    endpoint:
+      name: Endpoint
+      default: 1
+    group_id:
+      name: Group ID
+      required: true
+scene_store:
+  name: Store scene
+  description: Save current device state as a Zigbee scene (ZCL 0x0005).
+  fields:
+    nwk:
+      name: NWK address
+      required: true
+    endpoint:
+      name: Endpoint
+      default: 1
+    group_id:
+      name: Group ID
+      required: true
+    scene_id:
+      name: Scene ID
+      required: true
+scene_recall:
+  name: Recall scene
+  description: Recall a Zigbee scene via unicast or groupcast (ZCL 0x0005).
+  fields:
+    dst:
+      name: Destination NWK or Group ID
+      required: true
+    endpoint:
+      name: Endpoint
+      default: 1
+    group_id:
+      name: Group ID
+      required: true
+    scene_id:
+      name: Scene ID
+      required: true
+    is_group:
+      name: Use groupcast
+      default: false

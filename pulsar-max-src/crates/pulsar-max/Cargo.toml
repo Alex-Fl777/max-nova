@@ -1,0 +1,17 @@
+[package]
+name = "pulsar-max"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+max-core = { path = "../max-core" }
+max-wake = { path = "../max-wake" }
+pulsar-core = { workspace = true }
+pulsar-esphome = { workspace = true }
+pulsar-lan = { workspace = true }
+pulsar-sendspin = { workspace = true }
+tokio = { workspace = true }
+log = { workspace = true }
+libc = { workspace = true }

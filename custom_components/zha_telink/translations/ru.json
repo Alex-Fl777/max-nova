@@ -1,0 +1,20 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Yandex Max Zigbee (Telink B91)",
+        "description": "Подключение к TCP-мосту zb_bridge на Яндекс Станции Макс.",
+        "data": {
+          "host": "IP-адрес Станции Макс",
+          "port": "Порт TCP-моста (по умолчанию 8888)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Не удалось подключиться к zb_bridge"
+    },
+    "abort": {
+      "already_configured": "Уже настроено"
+    }
+  }
+}

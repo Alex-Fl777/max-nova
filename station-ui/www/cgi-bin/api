@@ -1,0 +1,289 @@
+#!/system/bin/sh
+export TZ=MSK-3
+BASE=/data/station-ui
+ST=$BASE/state
+BB=/odm/bin/busybox
+mkdir -p "$ST"
+
+get_param() {
+    echo "&${QUERY_STRING}&" | $BB sed -n "s/.*&$1=\([^&]*\).*/\1/p"
+}
+
+cmd=$(get_param cmd)
+
+start_ocean() {
+    echo "1" > "$ST/ocean"
+    if ! $BB pgrep -f "$BASE/ocean_loop.sh" >/dev/null 2>&1; then
+        $BB nohup /system/bin/sh "$BASE/ocean_loop.sh" >/dev/null 2>&1 &
+    fi
+}
+
+stop_ocean() {
+    echo "0" > "$ST/ocean"
+    $BB pkill -f "$BASE/ocean_loop.sh" 2>/dev/null || true
+    $BB pkill -f "OceanPlay" 2>/dev/null || true
+    $BB pkill -f "tinyplay" 2>/dev/null || true
+}
+
+case "$cmd" in
+    ocean_on) start_ocean ;;
+    ocean_off) stop_ocean ;;
+    ocean_toggle)
+        if [ "$(cat "$ST/ocean" 2>/dev/null)" = "1" ]; then stop_ocean; else start_ocean; fi
+        ;;
+    nightlight_on)
+        echo "0" > "$ST/sunrise_ts"
+        echo "1" > "$ST/nightlight"
+        ;;
+    nightlight_off)
+        echo "0" > "$ST/nightlight"
+        ;;
+    nightlight_pulse)
+        sec=$(get_param sec)
+        [ -z "$sec" ] && sec=15
+        case "$sec" in ''|*[!0-9]*) sec=15 ;; esac
+        [ "$sec" -lt 1 ] && sec=15
+        [ "$sec" -gt 300 ] && sec=300
+        echo "0" > "$ST/sunrise_ts"
+        echo "1" > "$ST/nightlight"
+        (sleep "$sec"; echo "0" > "$ST/nightlight") >/dev/null 2>&1 &
+        ;;
+    nightlight_toggle)
+        echo "0" > "$ST/sunrise_ts"
+        if [ "$(cat "$ST/nightlight" 2>/dev/null)" = "1" ]; then echo "0" > "$ST/nightlight"; else echo "1" > "$ST/nightlight"; fi
+        ;;
+    ring)
+        rgb=$(get_param rgb)
+        rb=$(get_param bright)
+        [ -n "$rgb" ] && echo "$rgb" > "$ST/ring_rgb"
+        [ -n "$rb" ] && echo "$rb" > "$ST/ring_bright"
+        echo "0" > "$ST/sunrise_ts"
+        echo "1" > "$ST/nightlight"
+        ;;
+    sbright)
+        v=$(get_param val)
+        [ -n "$v" ] && echo "$v" > "$ST/sbright"
+        ;;
+    clock_rgb)
+        v=$(get_param val)
+        [ -n "$v" ] && echo "$v" > "$ST/clock_rgb"
+        ;;
+    day_bright)
+        v=$(get_param val)
+        if [ -n "$v" ] && [ "$v" -ge 5 ] 2>/dev/null && [ "$v" -le 100 ] 2>/dev/null; then
+            echo "$v" > "$ST/day_bright"
+        fi
+        ;;
+    night_bright)
+        v=$(get_param val)
+        if [ -n "$v" ] && [ "$v" -ge 5 ] 2>/dev/null && [ "$v" -le 100 ] 2>/dev/null; then
+            echo "$v" > "$ST/night_bright"
+        fi
+        ;;
+    show_room)
+        v=$(get_param val)
+        case "$v" in 0|1) echo "$v" > "$ST/show_room" ;; esac
+        ;;
+    show_out)
+        v=$(get_param val)
+        case "$v" in 0|1) echo "$v" > "$ST/show_out" ;; esac
+        ;;
+    night_hours)
+        s=$(get_param start)
+        e=$(get_param end)
+        if [ -n "$s" ] && [ "$s" -ge 0 ] 2>/dev/null && [ "$s" -le 23 ] 2>/dev/null; then echo "$s" > "$ST/night_start"; fi
+        if [ -n "$e" ] && [ "$e" -ge 0 ] 2>/dev/null && [ "$e" -le 23 ] 2>/dev/null; then echo "$e" > "$ST/night_end"; fi
+        ;;
+    cstyle)
+        v=$(get_param val)
+        case "$v" in classic|tall|big|stack) echo "$v" > "$ST/cstyle" ;; esac
+        ;;
+    sound)
+        v=$(get_param val)
+        case "$v" in
+            ocean|rain|forest|fire|pink|stream|train|waterfall|blizzard)
+                echo "$v" > "$ST/sound"
+                stop_ocean
+                start_ocean
+                ;;
+        esac
+        ;;
+    night_mode)
+        v=$(get_param val)
+        case "$v" in auto|day|night) echo "$v" > "$ST/night_mode" ;; esac
+        ;;
+    nstyle)
+        v=$(get_param val)
+        case "$v" in crescent|full|clouds) echo "$v" > "$ST/nstyle" ;; esac
+        ;;
+    sstyle)
+        v=$(get_param val)
+        case "$v" in corona|horizon|glow|sparkle) echo "$v" > "$ST/sstyle" ;; esac
+        ;;
+    fps)
+        v=$(get_param val)
+        if [ -n "$v" ] && [ "$v" -ge 2 ] 2>/dev/null && [ "$v" -le 25 ] 2>/dev/null; then
+            echo "$v" > "$ST/fps"
+        fi
+        ;;
+    custom_fps)
+        v=$(get_param val)
+        if [ -n "$v" ] && [ "$v" -ge 2 ] 2>/dev/null && [ "$v" -le 24 ] 2>/dev/null; then
+            echo "$v" > "$ST/custom_fps"
+        fi
+        ;;
+    dur_clock)
+        v=$(get_param val)
+        if [ -n "$v" ] && [ "$v" -ge 2 ] 2>/dev/null && [ "$v" -le 60 ] 2>/dev/null; then
+            echo "$v" > "$ST/dur_clock"
+        fi
+        ;;
+    dur_room)
+        v=$(get_param val)
+        if [ -n "$v" ] && [ "$v" -ge 1 ] 2>/dev/null && [ "$v" -le 30 ] 2>/dev/null; then
+            echo "$v" > "$ST/dur_room"
+        fi
+        ;;
+    dur_out)
+        v=$(get_param val)
+        if [ -n "$v" ] && [ "$v" -ge 1 ] 2>/dev/null && [ "$v" -le 30 ] 2>/dev/null; then
+            echo "$v" > "$ST/dur_out"
+        fi
+        ;;
+    volume)
+        v=$(get_param val)
+        if [ -n "$v" ] && [ "$v" -ge 0 ] 2>/dev/null && [ "$v" -le 200 ] 2>/dev/null; then
+            echo "$v" > "$ST/volume"
+        fi
+        ;;
+    sync_time)
+        $BB ntpd -n -q -p 162.159.200.1 -p 216.239.35.0 -p 192.168.2.1 >/dev/null 2>&1 || true
+        ;;
+    hstyle)
+        v=$(get_param val)
+        case "$v" in house|therm|heart) echo "$v" > "$ST/hstyle" ;; esac
+        ;;
+    viz_ring_rgb)
+        v=$(get_param val)
+        [ -n "$v" ] && echo "$v" > "$ST/viz_ring_rgb"
+        ;;
+    viz_ring_beh)
+        v=$(get_param val)
+        case "$v" in steady|pulse|spin|sparkle|flow|breathe) echo "$v" > "$ST/viz_ring_behavior" ;; esac
+        ;;
+    viz)
+        mkdir -p /data/pulsar-max
+        vs=$(get_param style)
+        vr=$(get_param ring)
+        cur_vs=$(sed -n 's/^viz_style=//p' /data/pulsar-max/viz.conf 2>/dev/null | head -n 1)
+        cur_vr=$(sed -n 's/^viz_ring=//p' /data/pulsar-max/viz.conf 2>/dev/null | head -n 1)
+        [ -z "$cur_vs" ] && cur_vs="auto"
+        [ -z "$cur_vr" ] && cur_vr="off"
+        case "$vs" in auto|flame|waveCenter|pads|barsBottom|barsCenter|bricksSmall|clockBars|matrix|stars|pulse) cur_vs="$vs" ;; esac
+        case "$vr" in off|vu|pulse|rainbow|fire|custom) cur_vr="$vr" ;; esac
+        printf 'viz_style=%s\nviz_ring=%s\n' "$cur_vs" "$cur_vr" > /data/pulsar-max/viz.conf
+        ;;
+    goodnight)
+        echo "1" > "$ST/goodnight"
+        echo "0" > "$ST/sunrise_ts"
+        echo "1" > "$ST/nightlight"
+        echo "auto" > "$ST/display_mode"
+        echo "auto" > "$ST/sbright"
+        start_ocean
+        ;;
+    goodnight_off)
+        echo "0" > "$ST/goodnight"
+        echo "0" > "$ST/nightlight"
+        stop_ocean
+        ;;
+    sunrise_start)
+        echo "0" > "$ST/nightlight"
+        echo "0" > "$ST/goodnight"
+        $BB date +%s > "$ST/sunrise_ts"
+        ;;
+    sunrise_stop)
+        echo "0" > "$ST/sunrise_ts"
+        ;;
+    display)
+        m=$(get_param mode)
+        case "$m" in
+            auto|clock|weather_test|custom|off) echo "$m" > "$ST/display_mode" ;;
+        esac
+        ;;
+    weather)
+        r=$(get_param room)
+        o=$(get_param out)
+        ic=$(get_param icon)
+        [ -n "$r" ] && echo "$r" > "$ST/room_temp"
+        [ -n "$o" ] && echo "$o" > "$ST/out_temp"
+        case "$ic" in
+            sun|partly|cloud|rain|snow|storm|fog) echo "$ic" > "$ST/weather_icon" ;;
+        esac
+        ;;
+    child_lock)
+        v=$(get_param val)
+        case "$v" in 0|1) echo "$v" > "$ST/child_lock" ;; esac
+        ;;
+    auto_sleep)
+        v=$(get_param val)
+        case "$v" in 0|1) echo "$v" > "$ST/auto_sleep" ;; esac
+        ;;
+    auto_sleep_secs)
+        v=$(get_param val)
+        if [ -n "$v" ] && [ "$v" -ge 5 ] 2>/dev/null && [ "$v" -le 60 ] 2>/dev/null; then
+            echo "$v" > "$ST/auto_sleep_secs"
+        fi
+        ;;
+    wake_screen)
+        sec=$(get_param sec)
+        [ -z "$sec" ] && sec=$(cat "$ST/auto_sleep_secs" 2>/dev/null || echo 12)
+        case "$sec" in ''|*[!0-9]*) sec=12 ;; esac
+        now_e=$($BB date +%s)
+        echo "$((now_e + sec))" > "$ST/screen_wake_until"
+        ;;
+    sunrise_target)
+        v=$(get_param val)
+        case "$v" in ring|matrix|both) echo "$v" > "$ST/sunrise_target" ;; esac
+        ;;
+esac
+
+printf "Content-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\n\r\n"
+printf '{"ocean":%s,"sound":"%s","volume":%s,"nightlight":%s,"goodnight":%s,"sunrise":%s,"sunrise_target":"%s","display":"%s","show_room":%s,"show_out":%s,"dur_clock":%s,"dur_room":%s,"dur_out":%s,"sbright":"%s","day_bright":%s,"night_bright":%s,"night_start":%s,"night_end":%s,"clock_rgb":"%s","hstyle":"%s","night_mode":"%s","nstyle":"%s","sstyle":"%s","fps":%s,"custom_fps":%s,"ring_rgb":"%s","ring_bright":%s,"room":"%s","out":"%s","icon":"%s","viz_style":"%s","viz_ring":"%s","viz_ring_rgb":"%s","viz_ring_beh":"%s","child_lock":%s,"auto_sleep":%s,"auto_sleep_secs":%s,"time":"%s"}\n' \
+    "$(cat "$ST/ocean" 2>/dev/null || echo 0)" \
+    "$(cat "$ST/sound" 2>/dev/null || echo ocean)" \
+    "$(cat "$ST/volume" 2>/dev/null || echo 60)" \
+    "$(cat "$ST/nightlight" 2>/dev/null || echo 0)" \
+    "$(cat "$ST/goodnight" 2>/dev/null || echo 0)" \
+    "$(cat "$ST/sunrise_ts" 2>/dev/null || echo 0)" \
+    "$(cat "$ST/sunrise_target" 2>/dev/null || echo both)" \
+    "$(cat "$ST/display_mode" 2>/dev/null || echo auto)" \
+    "$(cat "$ST/show_room" 2>/dev/null || echo 1)" \
+    "$(cat "$ST/show_out" 2>/dev/null || echo 1)" \
+    "$(cat "$ST/dur_clock" 2>/dev/null || echo 10)" \
+    "$(cat "$ST/dur_room" 2>/dev/null || echo 4)" \
+    "$(cat "$ST/dur_out" 2>/dev/null || echo 4)" \
+    "$(cat "$ST/sbright" 2>/dev/null || echo auto)" \
+    "$(cat "$ST/day_bright" 2>/dev/null || echo 65)" \
+    "$(cat "$ST/night_bright" 2>/dev/null || echo 14)" \
+    "$(cat "$ST/night_start" 2>/dev/null || echo 22)" \
+    "$(cat "$ST/night_end" 2>/dev/null || echo 7)" \
+    "$(cat "$ST/clock_rgb" 2>/dev/null || echo 255,255,255)" \
+    "$(cat "$ST/hstyle" 2>/dev/null || echo heart)" \
+    "$(cat "$ST/night_mode" 2>/dev/null || echo auto)" \
+    "$(cat "$ST/nstyle" 2>/dev/null || echo crescent)" \
+    "$(cat "$ST/sstyle" 2>/dev/null || echo corona)" \
+    "$(cat "$ST/fps" 2>/dev/null || echo 10)" \
+    "$(cat "$ST/custom_fps" 2>/dev/null || echo 8)" \
+    "$(cat "$ST/ring_rgb" 2>/dev/null || echo 255,110,20)" \
+    "$(cat "$ST/ring_bright" 2>/dev/null || echo 100)" \
+    "$(cat "$ST/room_temp" 2>/dev/null || echo --)" \
+    "$(cat "$ST/out_temp" 2>/dev/null || echo --)" \
+    "$(cat "$ST/weather_icon" 2>/dev/null || echo cloud)" \
+    "$(sed -n 's/^viz_style=//p' /data/pulsar-max/viz.conf 2>/dev/null | head -n 1 | grep -E '.+' || echo auto)" \
+    "$(sed -n 's/^viz_ring=//p' /data/pulsar-max/viz.conf 2>/dev/null | head -n 1 | grep -E '.+' || echo off)" \
+    "$(cat "$ST/viz_ring_rgb" 2>/dev/null || echo 45,127,249)" \
+    "$(cat "$ST/viz_ring_behavior" 2>/dev/null || echo pulse)" \
+    "$(cat "$ST/child_lock" 2>/dev/null || echo 0)" \
+    "$(cat "$ST/auto_sleep" 2>/dev/null || echo 0)" \
+    "$(cat "$ST/auto_sleep_secs" 2>/dev/null || echo 12)" \
+    "$($BB date +%H:%M:%S)"

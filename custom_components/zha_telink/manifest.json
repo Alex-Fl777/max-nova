@@ -1,0 +1,12 @@
+{
+  "domain": "zha_telink",
+  "name": "Yandex Max Zigbee (Telink B91)",
+  "version": "0.2.0",
+  "documentation": "https://github.com/zigpy/zigpy",
+  "issue_tracker": "https://github.com/zigpy/zigpy/issues",
+  "requirements": ["zigpy>=0.60.0"],
+  "dependencies": [],
+  "codeowners": ["@alex"],
+  "config_flow": true,
+  "iot_class": "local_push"
+}

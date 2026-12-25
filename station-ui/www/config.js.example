@@ -1,0 +1,6 @@
+// Copy to config.js on the device and fill in your LAN addresses.
+window.STATION_CFG = {
+  ha_url: 'http://<home-assistant-ip>',
+  bridge_api: 'http://<bridge-ip>:9091',
+  secondary_label: 'Вторая',
+};

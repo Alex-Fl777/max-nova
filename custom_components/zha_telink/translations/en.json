@@ -1,0 +1,20 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Yandex Max Zigbee (Telink B91)",
+        "description": "Connect to zb_bridge running on Yandex Station Max.",
+        "data": {
+          "host": "Station Max IP address",
+          "port": "TCP bridge port (default 8888)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect to zb_bridge"
+    },
+    "abort": {
+      "already_configured": "Already configured"
+    }
+  }
+}

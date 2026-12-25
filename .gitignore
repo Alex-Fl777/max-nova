@@ -1,0 +1,99 @@
+# Local runtime config generated per device
+station-ui/www/config.js
+
+# Secrets and local environment
+.env
+.env.local
+*.env
+!*.env.example
+
+# TLS certificates and private keys
+tls/
+*.key
+*.crt
+*.csr
+*.srl
+*.pem
+
+# Runtime state & databases
+alarms.json
+timers.json
+delayed_actions.json
+alert_conf.json
+ringing.json
+system_prompt_local.txt
+gemini_live_proto/system_prompt_local.txt
+assistant_mode.txt
+data/
+*.db
+*.db-shm
+*.db-wal
+zigbee*.db
+
+# Backups & build artifacts
+*.bak
+*.bak*
+*.orig
+*.tmp
+*.log
+build/
+target/
+dist/
+*.dex
+*.apk
+*.tar
+*.tar.gz
+pulsar-max-stripped
+pulsar-max-src/probes/c/tflite_check
+pulsar-max-src/third_party/mww/libmww.a
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Personal drafts & author-only notes (keep local, do not publish)
+GITHUB_PUBLISH_PLAN.md
+HOMELAB_CREDENTIALS.md
+docs/TURNKEY_AND_MONETIZATION.md
+docs/OTA_RELEASES.md
+result.json
+*.img
+*.zip
+yasta_flasher/
+lite-kit/
+be3600-backup/
+be3600-toolbox/
+station-max-hybrid-1.2.4/
+yandex-station-extended/
+/pulsar-max/
+test_zigpy_live.py
+test_zigpy_pair.py
+zb_smoke.py
+mww-tree/
+openwrt-*.ubi
+openwrt-*.bin
+кентавр/
+/*.png
+Agent.md
+README (2).md
+GUIDE_1.56.1.34_ROOT_ODM.md
+STATION_MAX_YNDX-00053_GUIDE.md
+build_odm_156.py
+flash_odm_156.ps1
+post_root_156.ps1
+post_root_path1.ps1
+
+# Personal voice samples & third-party reference clones
+wake_train/samples/
+refs/
+*.wav
+!station-ui/sounds/.gitkeep
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

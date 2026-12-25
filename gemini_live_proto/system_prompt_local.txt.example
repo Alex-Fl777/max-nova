@@ -1,0 +1,10 @@
+# Скопируйте этот файл в system_prompt_local.txt (он добавлен в .gitignore)
+# и укажите ваши устройства Home Assistant и личные правила для Gemini Live.
+
+Точные entity_id в Home Assistant:
+- температура в комнате: sensor.<room_temperature_entity>
+- влажность в комнате: sensor.<room_humidity_entity>
+- розетка / свет: switch.<my_switch_or_light_entity>
+
+Дополнительные правила (необязательно):
+- например: "Город по умолчанию для погоды: Санкт-Петербург."

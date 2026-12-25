@@ -1,0 +1,1411 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#090d14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Станция">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<link rel="apple-touch-icon" href="/icon.svg">
+<script src="/config.js"></script>
+<title>Станция Макс</title>
+<style>
+  :root {
+    --bg: #090d14;
+    --card: #131b27;
+    --card-border: #202c3e;
+    --btn: #1e2a3c;
+    --text: #eef4fc;
+    --muted: #8494ac;
+    --blue: #2d7ff9;
+    --warm: #e86b25;
+    --green: #2ab86c;
+    --nav-h: 66px;
+    --radius: 16px;
+  }
+  /* Theme: iOS Glass 2026 */
+  body[data-theme="ios"] {
+    --bg: #07080c;
+    --card: rgba(34, 38, 50, 0.58);
+    --card-border: rgba(255, 255, 255, 0.14);
+    --btn: rgba(255, 255, 255, 0.10);
+    --text: #f5f7ff;
+    --muted: rgba(226, 232, 245, 0.62);
+    --blue: #0a84ff;
+    --warm: #ff9f0a;
+    --green: #30d158;
+    --radius: 22px;
+    background: radial-gradient(circle at 18% 8%, rgba(10,132,255,0.22), transparent 42%),
+                radial-gradient(circle at 86% 24%, rgba(191,90,242,0.18), transparent 38%),
+                radial-gradient(circle at 50% 95%, rgba(48,209,88,0.12), transparent 45%),
+                #07080c;
+    background-attachment: fixed;
+  }
+  body[data-theme="ios"] .card { backdrop-filter: blur(22px) saturate(160%); -webkit-backdrop-filter: blur(22px) saturate(160%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 8px 24px rgba(0,0,0,0.35); border-radius: var(--radius); }
+  body[data-theme="ios"] button { border-radius: 14px; backdrop-filter: blur(12px); }
+  body[data-theme="ios"] .nav { background: rgba(22, 25, 34, 0.72); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); border-top: 1px solid rgba(255,255,255,0.12); }
+
+  /* Theme: Telegram 2026 */
+  body[data-theme="tg"] {
+    --bg: #0e1621;
+    --card: #17212b;
+    --card-border: #232f3d;
+    --btn: #212e3c;
+    --text: #f5f5f5;
+    --muted: #7e8e9e;
+    --blue: #2ea6ff;
+    --warm: #f58b3a;
+    --green: #4dcd5e;
+    --radius: 18px;
+  }
+  body[data-theme="tg"] .card { border-radius: var(--radius); box-shadow: 0 2px 10px rgba(0,0,0,0.22); }
+  body[data-theme="tg"] button.on { background: linear-gradient(135deg, #2ea6ff, #1d8ee0); }
+  body[data-theme="tg"] .nav { background: rgba(23, 33, 43, 0.94); border-top: 1px solid #232f3d; }
+
+  /* Theme: OLED Black */
+  body[data-theme="oled"] {
+    --bg: #000000;
+    --card: #0c0c0f;
+    --card-border: #1e1e24;
+    --btn: #17171c;
+    --text: #ececf1;
+    --muted: #787886;
+    --blue: #3b82f6;
+    --warm: #ea580c;
+    --green: #22c55e;
+  }
+  body[data-theme="oled"] .nav { background: #050507; border-top: 1px solid #1e1e24; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif; }
+  body { padding: calc(12px + env(safe-area-inset-top)) 14px calc(var(--nav-h) + 20px + env(safe-area-inset-bottom)); }
+  .wrap { max-width: 520px; margin: 0 auto; }
+
+  .hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding: 0 2px; }
+  .hdr-title { font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #4a5568; transition: background .2s; }
+  .dot.ok { background: var(--green); box-shadow: 0 0 8px rgba(42,184,108,.6); }
+  .hdr-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .pill { background: var(--btn); color: var(--text); border: 1px solid var(--card-border); border-radius: 999px; padding: 7px 12px; font-size: 12px; font-weight: 500; cursor: pointer; }
+
+  .tab { display: none; animation: fade .15s ease-out; }
+  .tab.active { display: block; }
+  @keyframes fade { from { opacity: .4; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  .card { background: var(--card); border-radius: 16px; padding: 14px; margin-bottom: 12px; border: 1px solid var(--card-border); }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .lbl { font-size: 15px; font-weight: 600; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .sec-lbl { font-size: 12px; color: var(--muted); margin: 12px 0 6px; font-weight: 500; }
+
+  button { background: var(--btn); color: var(--text); border: 1px solid transparent; border-radius: 12px; padding: 10px 12px; font-size: 13px; font-weight: 500; cursor: pointer; transition: transform .08s, background .15s; }
+  button:active { transform: scale(.97); }
+  button.on { background: var(--blue); color: #fff; }
+  button.warm { background: var(--warm); color: #fff; }
+  button.tile { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 13px; border-radius: 16px; background: var(--card); border: 1px solid var(--card-border); text-align: left; }
+  button.tile .ic { font-size: 20px; }
+  button.tile .t { font-size: 14px; font-weight: 600; }
+  button.tile .s { font-size: 11px; color: var(--muted); }
+  button.tile.on { background: #163056; border-color: var(--blue); }
+  button.tile.warm { background: #3e2011; border-color: var(--warm); }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; }
+  .grid4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 6px; }
+  .grid4 button, .grid3 button { padding: 9px 6px; font-size: 12px; }
+
+  .swatches { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .sw { width: 32px; height: 32px; border-radius: 50%; border: 2px solid #2f3e54; padding: 0; }
+  input[type=color] { width: 34px; height: 34px; border: 0; padding: 0; background: transparent; cursor: pointer; }
+  input[type=range] { width: 100%; margin: 6px 0 0; accent-color: var(--blue); height: 22px; }
+  input[type=text], input[type=number], input[type=time], select {
+    background: #0c121b; color: var(--text); border: 1px solid var(--card-border); border-radius: 10px; padding: 8px; font-size: 13px;
+  }
+  input[type=number] { width: 56px; text-align: center; }
+
+  .list-item { padding: 7px 0; border-top: 1px solid var(--card-border); display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; }
+  .list-item button { padding: 5px 9px; font-size: 11px; }
+
+  .nav { position: fixed; left: 0; right: 0; bottom: 0; height: calc(var(--nav-h) + env(safe-area-inset-bottom)); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: rgba(11,16,24,.94); backdrop-filter: blur(16px); border-top: 1px solid var(--card-border); display: flex; justify-content: space-around; align-items: center; z-index: 20; }
+  .nav button { flex: 1; max-width: 100px; background: transparent; border: 0; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 2px; font-size: 10.5px; border-radius: 12px; }
+  .nav button .ni { font-size: 18px; line-height: 1; }
+  .nav button.active { color: #fff; background: rgba(45,127,249,.16); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <div>
+      <div class="hdr-title"><span id="dot" class="dot"></span>Станция Макс</div>
+      <div class="hdr-meta" id="stat">Подключение...</div>
+    </div>
+    <div class="row" style="gap:6px">
+      <button class="pill" onclick="openWiki()">📖 Wiki</button>
+      <button class="pill" onclick="act('sync_time')">↻ Время</button>
+    </div>
+  </div>
+
+  <div id="ringing_banner" class="card" style="display:none;background:#4a1d12;border-color:#e86b25">
+    <div class="row">
+      <div>
+        <div class="lbl" id="ringing_title">🔔 Сигнал сработал</div>
+        <div class="hint" style="color:#ffd8bf">Останови голосом или кнопкой</div>
+      </div>
+      <button class="warm" onclick="stopRinging()">⏹ Стоп</button>
+    </div>
+  </div>
+
+  <!-- TAB 1: HOME (Сценарии, Ночник, Таймер, Музыка, Режим Gemini) -->
+  <section id="tab_home" class="tab active">
+    <div class="grid2">
+      <button id="t_gm" class="tile" onclick="runRoutine('good_morning', false)">
+        <span class="ic">☀️</span>
+        <span class="t">Доброе утро</span>
+        <span class="s">Выкл сон/ночник</span>
+      </button>
+      <button id="t_gn" class="tile" onclick="act(curState.goodnight ? 'goodnight_off' : 'goodnight')">
+        <span class="ic">🌙</span>
+        <span class="t">Спокойной ночи</span>
+        <span class="s" id="t_gn_s">Выкл</span>
+      </button>
+      <button class="tile" onclick="act('nightlight_pulse&sec=15')">
+        <span class="ic">💡</span>
+        <span class="t">Подсвети 15с</span>
+        <span class="s">Ночник ненадолго</span>
+      </button>
+      <button id="t_ocean" class="tile" onclick="act('ocean_toggle')">
+        <span class="ic">🌊</span>
+        <span class="t">Шум для сна</span>
+        <span class="s" id="t_ocean_s">Выкл</span>
+      </button>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <div class="row">
+        <div>
+          <div class="lbl">Кольцо / Ночник</div>
+          <div class="hint" id="home_nl_lbl">—</div>
+        </div>
+        <button id="b_nl_home" onclick="act('nightlight_toggle')">—</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <span class="hint">Яркость кольца</span>
+        <span class="hint" id="hrb_lbl">100%</span>
+      </div>
+      <input id="sl_hrb" type="range" min="5" max="100" value="100" oninput="setRingBright(this.value)">
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <div>
+          <div class="lbl">Быстрый таймер</div>
+          <div class="hint">С паузой и возобновлением</div>
+        </div>
+        <div class="row" style="gap:6px">
+          <button onclick="quickTimer(300,'5 мин')">5м</button>
+          <button onclick="quickTimer(600,'10 мин')">10м</button>
+          <button onclick="showTab('timers')">Все</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <div class="lbl">Музыка (быстро)</div>
+        <div class="row" style="gap:4px">
+          <button id="hmt_station" class="on" style="padding:5px 8px;font-size:11px" onclick="setMusicTarget('station')">Макс</button>
+          <button id="hmt_secondary" style="padding:5px 8px;font-size:11px" onclick="setMusicTarget('secondary')">Вторая</button>
+          <button id="hmt_all" style="padding:5px 8px;font-size:11px" onclick="setMusicTarget('all')">Все</button>
+        </div>
+      </div>
+      <div class="grid4" style="margin-top:8px">
+        <button onclick="musicCmd('previous')">⏮</button>
+        <button onclick="musicCmd('pause')">⏸</button>
+        <button onclick="musicCmd('play')">▶</button>
+        <button onclick="musicCmd('next')">⏭</button>
+      </div>
+      <div class="grid3" style="margin-top:6px">
+        <button onclick="musicCmd('stop')">⏹ Стоп</button>
+        <button id="hxfer_sec" onclick="musicCmd('transfer','secondary')">→ Вторая</button>
+        <button onclick="musicCmd('transfer','station')">→ Макс</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <div>
+          <div class="lbl">Режим Gemini</div>
+          <div class="hint">Роль ассистента для нового диалога</div>
+        </div>
+      </div>
+      <div class="grid3" style="margin-top:8px">
+        <button id="am_default" class="on" onclick="setAssistantMode('default')">Ассистент</button>
+        <button id="am_english_tutor" onclick="setAssistantMode('english_tutor')">Тьютор EN</button>
+        <button id="am_story_quest" onclick="setAssistantMode('story_quest')">Сказка</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: MEDIA (Музыка + Звуки сна) -->
+  <section id="tab_media" class="tab">
+    <div class="card">
+      <div class="row">
+        <div class="lbl">Яндекс Музыка</div>
+        <div class="row" style="gap:4px">
+          <button id="mt_station" class="on" style="padding:6px 9px;font-size:11px" onclick="setMusicTarget('station')">Макс</button>
+          <button id="mt_secondary" style="padding:6px 9px;font-size:11px" onclick="setMusicTarget('secondary')">Вторая</button>
+          <button id="mt_all" style="padding:6px 9px;font-size:11px" onclick="setMusicTarget('all')">Все</button>
+        </div>
+      </div>
+      <div class="grid4" style="margin-top:10px">
+        <button onclick="musicCmd('previous')">⏮</button>
+        <button onclick="musicCmd('play')">▶</button>
+        <button onclick="musicCmd('pause')">⏸</button>
+        <button onclick="musicCmd('next')">⏭</button>
+      </div>
+      <div class="grid2" style="margin-top:8px">
+        <button id="xfer_sec" onclick="musicCmd('transfer','secondary')">→ На вторую</button>
+        <button onclick="musicCmd('transfer','station')">→ На Станцию</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <span class="hint">Плейлисты (Music Assistant)</span>
+        <button style="padding:5px 9px;font-size:11px" onclick="loadPlaylists()">Обновить</button>
+      </div>
+      <div id="pl_list" class="grid2" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <div><div class="lbl">Звуки для сна</div><div class="hint">MP3 / OGG / M4A / WAV (офлайн)</div></div>
+        <button id="b_ocean" onclick="act('ocean_toggle')">—</button>
+      </div>
+      <div class="grid3" style="margin-top:10px">
+        <button id="s_ocean" onclick="act('sound&val=ocean')">Океан</button>
+        <button id="s_fire" onclick="act('sound&val=fire')">Камин</button>
+        <button id="s_forest" onclick="act('sound&val=forest')">Лес</button>
+        <button id="s_stream" onclick="act('sound&val=stream')">Ручей</button>
+        <button id="s_waterfall" onclick="act('sound&val=waterfall')">Водопад</button>
+        <button id="s_rain" onclick="act('sound&val=rain')">Дождь</button>
+        <button id="s_blizzard" onclick="act('sound&val=blizzard')">Вьюга</button>
+        <button id="s_train" onclick="act('sound&val=train')">Поезд</button>
+        <button id="s_pink" onclick="act('sound&val=pink')">Шум сна</button>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <span class="hint">Громкость плеера (100% = уровень колонки, выше — усиление)</span>
+        <span class="hint" id="vol_lbl">100%</span>
+      </div>
+      <input id="sl_vol" type="range" min="0" max="200" value="100" oninput="setVol(this.value)">
+      <div class="sec-lbl">Автовыключение (таймер сна)</div>
+      <div class="grid3">
+        <button onclick="addSleepTimer(15)">15 мин</button>
+        <button onclick="addSleepTimer(30)">30 мин</button>
+        <button onclick="addSleepTimer(60)">60 мин</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: TIMERS & ALARMS -->
+  <section id="tab_timers" class="tab">
+    <div class="card">
+      <div class="row">
+        <div class="lbl">Таймеры</div>
+        <button onclick="cancelAllTimers()" style="padding:6px 10px;font-size:12px">Сбросить все</button>
+      </div>
+      <div class="grid2" style="margin-top:8px">
+        <button id="tm_mode_once" class="on" onclick="setTimerMode('once')">Разово</button>
+        <button id="tm_mode_repeat" onclick="setTimerMode('repeat')">До остановки</button>
+      </div>
+      <div class="grid4" style="margin-top:8px">
+        <button onclick="quickTimer(60,'1 мин')">+1 мин</button>
+        <button onclick="quickTimer(300,'5 мин')">+5 мин</button>
+        <button onclick="quickTimer(600,'10 мин')">+10 мин</button>
+        <button onclick="quickTimer(1800,'30 мин')">+30 мин</button>
+      </div>
+      <div class="row" style="margin-top:8px;gap:6px">
+        <input id="tm_lbl" type="text" placeholder="Название (чай)" style="flex:1">
+        <input id="tm_min" type="number" min="1" max="600" value="5">
+        <button class="on" onclick="addCustomTimer()">Старт</button>
+      </div>
+      <div id="timers_list" style="margin-top:10px" class="hint">Нет активных таймеров</div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <div>
+          <div class="lbl">Мелодия таймеров и будильников</div>
+          <div class="hint" id="mel_lbl">Мягкий перезвон</div>
+        </div>
+        <button onclick="previewMelody()" style="padding:6px 10px;font-size:12px">▶ Тест</button>
+      </div>
+      <div class="grid3" style="margin-top:8px">
+        <button id="mel_chime" class="on" onclick="setMelody('chime')">Перезвон</button>
+        <button id="mel_harp" onclick="setMelody('harp')">Арфа</button>
+        <button id="mel_musicbox" onclick="setMelody('musicbox')">Шкатулка</button>
+        <button id="mel_bells" onclick="setMelody('bells')">Колокольч.</button>
+        <button id="mel_custom" onclick="setMelody('custom')">Своя</button>
+      </div>
+      <div class="row" style="margin-top:10px;gap:8px;align-items:center">
+        <label for="mel_file" style="flex:1;text-align:center;background:var(--btn);border:1px dashed var(--card-border);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:500;cursor:pointer;color:var(--text)">📁 Загрузить свою мелодию (до 10 МБ)</label>
+        <input id="mel_file" type="file" accept="audio/*" style="display:none" onchange="uploadMelody(this)">
+      </div>
+      <div id="mel_stat" class="hint" style="margin-top:4px"></div>
+    </div>
+
+    <div class="card">
+      <div class="lbl">Будильники и напоминания</div>
+      <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">
+        <input id="al_time" type="time" value="07:30">
+        <select id="al_rep" onchange="onAlarmRepChange()">
+          <option value="weekdays">Будни</option>
+          <option value="daily">Каждый день</option>
+          <option value="weekends">Выходные</option>
+          <option value="days">По дням недели</option>
+          <option value="cycle">График (напр. 2/2)</option>
+          <option value="once">Один раз</option>
+        </select>
+        <input id="al_lbl" type="text" placeholder="Название" style="flex:1;min-width:90px">
+        <button class="on" onclick="addAlarm()">+</button>
+      </div>
+      <div id="al_days_box" style="display:none;margin-top:8px;gap:4px;flex-wrap:wrap">
+        <button id="ald_0" class="on" style="padding:5px 8px;font-size:11px" onclick="toggleAlDay(0)">Пн</button>
+        <button id="ald_1" class="on" style="padding:5px 8px;font-size:11px" onclick="toggleAlDay(1)">Вт</button>
+        <button id="ald_2" class="on" style="padding:5px 8px;font-size:11px" onclick="toggleAlDay(2)">Ср</button>
+        <button id="ald_3" class="on" style="padding:5px 8px;font-size:11px" onclick="toggleAlDay(3)">Чт</button>
+        <button id="ald_4" class="on" style="padding:5px 8px;font-size:11px" onclick="toggleAlDay(4)">Пт</button>
+        <button id="ald_5" style="padding:5px 8px;font-size:11px" onclick="toggleAlDay(5)">Сб</button>
+        <button id="ald_6" style="padding:5px 8px;font-size:11px" onclick="toggleAlDay(6)">Вс</button>
+      </div>
+      <div id="al_cycle_box" style="display:none;margin-top:8px;gap:6px;align-items:center;flex-wrap:wrap">
+        <span class="hint">Дней вкл:</span><input id="al_con" type="number" min="1" max="30" value="2" style="width:52px">
+        <span class="hint">выкл:</span><input id="al_coff" type="number" min="1" max="30" value="2" style="width:52px">
+        <span class="hint">старт:</span><input id="al_cstart" type="date" style="flex:1;min-width:120px">
+      </div>
+      <div class="row" style="margin-top:8px;gap:6px">
+        <button id="al_sr_btn" class="warm" style="flex:1" onclick="toggleAlSunrise()">🌅 С рассветом</button>
+      </div>
+      <div class="sec-lbl" style="margin-top:10px">Зона рассвета</div>
+      <div class="grid3">
+        <button id="srt_ring" onclick="act('sunrise_target&val=ring')">Верх (кольцо)</button>
+        <button id="srt_matrix" onclick="act('sunrise_target&val=matrix')">Низ (экран)</button>
+        <button id="srt_both" onclick="act('sunrise_target&val=both')">Оба</button>
+      </div>
+      <div id="alarms_list" style="margin-top:10px" class="hint">Нет будильников</div>
+    </div>
+
+    <div class="card">
+      <div class="lbl">Отложенные задачи</div>
+      <div class="hint">Таймеры сна («выключи музыку/шум через N мин») и команды умного дома по расписанию</div>
+      <div id="delayed_list" style="margin-top:6px" class="hint">Нет отложенных задач</div>
+    </div>
+  </section>
+
+  <!-- TAB 4: LIGHT & VISUALS -->
+  <section id="tab_light" class="tab">
+    <div class="card">
+      <div class="row">
+        <div><div class="lbl">Кольцо / Ночник</div><div class="hint" id="nl_lbl">—</div></div>
+        <button id="b_nl" onclick="act('nightlight_toggle')">—</button>
+      </div>
+      <div class="swatches">
+        <button class="sw" style="background:#ff6e14" onclick="setRing('255,110,20')"></button>
+        <button class="sw" style="background:#ffaa40" onclick="setRing('255,170,64')"></button>
+        <button class="sw" style="background:#ff3b30" onclick="setRing('255,59,48')"></button>
+        <button class="sw" style="background:#34c759" onclick="setRing('52,199,89')"></button>
+        <button class="sw" style="background:#2d7ff9" onclick="setRing('45,127,249')"></button>
+        <button class="sw" style="background:#af52de" onclick="setRing('175,82,222')"></button>
+        <button class="sw" style="background:#ffffff" onclick="setRing('255,255,255')"></button>
+        <input type="color" id="ring_picker" value="#ff6e14" onchange="setRingHex(this.value)" title="Свой цвет">
+      </div>
+      <div class="row" style="margin-top:10px">
+        <span class="hint">Яркость кольца</span>
+        <span class="hint" id="rb_lbl">100%</span>
+      </div>
+      <input id="sl_rb" type="range" min="5" max="100" value="100" oninput="setRingBright(this.value)">
+      <div class="grid2" style="margin-top:10px">
+        <button id="b_sr" onclick="act('sunrise_start')">🌅 Старт рассвета</button>
+        <button onclick="act('sunrise_stop')">Стоп рассвет</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="lbl">Визуализация музыки (матрица)</div>
+      <div class="hint">Спектр pulsar-max</div>
+      <div class="grid4" style="margin-top:10px">
+        <button id="vs_auto" onclick="act('viz&style=auto')">Авто</button>
+        <button id="vs_barsBottom" onclick="act('viz&style=barsBottom')">Столб.</button>
+        <button id="vs_barsCenter" onclick="act('viz&style=barsCenter')">Центр</button>
+        <button id="vs_flame" onclick="act('viz&style=flame')">Пламя</button>
+        <button id="vs_waveCenter" onclick="act('viz&style=waveCenter')">Волна</button>
+        <button id="vs_pads" onclick="act('viz&style=pads')">Пэды</button>
+        <button id="vs_bricksSmall" onclick="act('viz&style=bricksSmall')">Блоки</button>
+        <button id="vs_clockBars" onclick="act('viz&style=clockBars')">Часы+</button>
+        <button id="vs_pulse" onclick="act('viz&style=pulse')">Пульс</button>
+      </div>
+      <div class="sec-lbl">Подсветка кольца под музыку</div>
+      <div class="grid3">
+        <button id="vr_off" onclick="act('viz&ring=off')">Выкл</button>
+        <button id="vr_vu" onclick="act('viz&ring=vu')">VU-метр</button>
+        <button id="vr_pulse" onclick="act('viz&ring=pulse')">Пульс</button>
+        <button id="vr_rainbow" onclick="act('viz&ring=rainbow')">Радуга</button>
+        <button id="vr_fire" onclick="act('viz&ring=fire')">Огонь</button>
+        <button id="vr_custom" onclick="act('viz&ring=custom')">Свой</button>
+      </div>
+      <div id="vr_custom_box" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--card-border)">
+        <div class="swatches" style="margin-top:0">
+          <button class="sw" style="background:#2d7ff9" onclick="setVizRingRgb('45,127,249')"></button>
+          <button class="sw" style="background:#ff6e14" onclick="setVizRingRgb('255,110,20')"></button>
+          <button class="sw" style="background:#ff3b30" onclick="setVizRingRgb('255,59,48')"></button>
+          <button class="sw" style="background:#34c759" onclick="setVizRingRgb('52,199,89')"></button>
+          <button class="sw" style="background:#af52de" onclick="setVizRingRgb('175,82,222')"></button>
+          <button class="sw" style="background:#ffffff" onclick="setVizRingRgb('255,255,255')"></button>
+          <input type="color" id="vr_picker" value="#2d7ff9" onchange="setVizRingRgb(hexToRgb(this.value))" title="Цвет кольца">
+        </div>
+        <div class="sec-lbl" style="margin-top:8px">Оттенок (ползунок цвета)</div>
+        <input id="vr_hue" type="range" min="0" max="360" value="215" style="width:100%;height:14px;border-radius:999px;appearance:none;-webkit-appearance:none;background:linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00);margin:4px 0 8px" oninput="setVizRingHue(this.value)">
+        <div class="grid3" style="margin-top:8px">
+          <button id="vrb_steady" onclick="act('viz_ring_beh&val=steady')">Ровно</button>
+          <button id="vrb_pulse" onclick="act('viz_ring_beh&val=pulse')">Пульс</button>
+          <button id="vrb_spin" onclick="act('viz_ring_beh&val=spin')">Вращ.</button>
+          <button id="vrb_sparkle" onclick="act('viz_ring_beh&val=sparkle')">Искры</button>
+          <button id="vrb_flow" onclick="act('viz_ring_beh&val=flow')">Перелив</button>
+          <button id="vrb_breathe" onclick="act('viz_ring_beh&val=breathe')">Дыхание</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: SETTINGS -->
+  <section id="tab_settings" class="tab">
+    <div class="card">
+      <div class="lbl">Экран и часы (белая матрица 25×16)</div>
+      <div class="grid3" style="margin-top:8px">
+        <button id="d_auto" onclick="act('display&mode=auto')">Авто-цикл</button>
+        <button id="d_clock" onclick="act('display&mode=clock')">Только часы</button>
+        <button id="d_wtest" onclick="act('display&mode=weather_test')">Дом + Улица</button>
+      </div>
+      <div class="grid2" style="margin-top:6px">
+        <button id="d_custom" onclick="act('display&mode=custom')">🖼 Свой экран</button>
+        <button id="d_off" onclick="act('display&mode=off')">⏻ Выкл экран</button>
+      </div>
+
+      <div class="sec-lbl">Показывать в авто-цикле</div>
+      <div class="grid2">
+        <button id="sr_tog" onclick="act('show_room&val='+(curState.show_room===0?1:0))">Темп. дома: вкл</button>
+        <button id="so_tog" onclick="act('show_out&val='+(curState.show_out===0?1:0))">Темп. улицы: вкл</button>
+      </div>
+      <div class="sec-lbl" style="margin-top:10px">Длительность экранов (сек)</div>
+      <div class="grid3">
+        <label class="hint" style="display:flex;flex-direction:column;gap:4px;text-align:center">Часы<input id="dc_in" type="number" min="2" max="60" value="10" style="width:100%" onchange="act('dur_clock&val='+this.value)"></label>
+        <label class="hint" style="display:flex;flex-direction:column;gap:4px;text-align:center">Дом<input id="dr_in" type="number" min="1" max="30" value="4" style="width:100%" onchange="act('dur_room&val='+this.value)"></label>
+        <label class="hint" style="display:flex;flex-direction:column;gap:4px;text-align:center">Улица<input id="do_in" type="number" min="1" max="30" value="4" style="width:100%" onchange="act('dur_out&val='+this.value)"></label>
+      </div>
+
+      <div class="sec-lbl">Яркость матрицы</div>
+      <div class="grid2">
+        <button id="bm_auto" onclick="act('sbright&val=auto')">Авто (день/ночь)</button>
+        <button id="bm_manual" onclick="setSb(document.getElementById('sl_sb').value || 50)">Вручную</button>
+      </div>
+      <div id="box_auto_bright" style="margin-top:8px">
+        <div class="row"><span class="hint">Днём</span><span class="hint" id="db_lbl">65%</span></div>
+        <input id="db_rng" type="range" min="5" max="100" value="65" oninput="setDayBright(this.value)">
+        <div class="row" style="margin-top:6px"><span class="hint">Ночью</span><span class="hint" id="nb_lbl">14%</span></div>
+        <input id="nb_rng" type="range" min="5" max="100" value="14" oninput="setNightBright(this.value)">
+        <div class="row" style="margin-top:10px">
+          <span class="hint">Ночной интервал</span>
+          <div class="row" style="gap:6px">
+            <input id="ns_in" type="number" min="0" max="23" value="22">
+            <span class="hint">—</span>
+            <input id="ne_in" type="number" min="0" max="23" value="7">
+            <button onclick="saveNightHours()">OK</button>
+          </div>
+        </div>
+      </div>
+      <div id="box_man_bright" style="display:none;margin-top:8px">
+        <div class="row"><span class="hint">Постоянная яркость</span><span class="hint" id="sb_lbl">50%</span></div>
+        <input id="sl_sb" type="range" min="5" max="100" value="50" oninput="setSb(this.value)">
+      </div>
+
+      <div class="row" style="margin-top:12px">
+        <span class="hint">Частота кадров экрана (часы/погода)</span>
+        <span class="hint" id="fps_lbl">10 FPS</span>
+      </div>
+      <input id="sl_fps" type="range" min="2" max="25" value="10" oninput="document.getElementById('fps_lbl').textContent=this.value+' FPS';debounce('fps',()=>act('fps&val='+this.value),80)">
+    </div>
+
+    <div class="card">
+      <div class="lbl">Свой экран (картинка / редактор 25×16)</div>
+      <div class="hint">JPG/PNG/WebP или покадровая анимация (белые LED)</div>
+      <div class="row" style="margin-top:10px;align-items:center;gap:12px">
+        <canvas id="c_prev" width="25" height="16" style="width:150px;height:96px;image-rendering:pixelated;background:#05070b;border:1px solid var(--card-border);border-radius:8px"></canvas>
+        <div style="flex:1;display:flex;flex-direction:column;gap:8px">
+          <label for="c_file" style="display:block;text-align:center;background:var(--btn);border:1px dashed var(--card-border);border-radius:12px;padding:8px 10px;font-size:12px;font-weight:500;cursor:pointer;color:var(--text)">🖼️ Выбрать картинку</label>
+          <input id="c_file" type="file" accept="image/*" style="display:none" onchange="previewCustom(this)">
+          <div class="row"><span class="hint">Контраст</span><span class="hint" id="c_ctr_lbl">1.2</span></div>
+          <input id="c_ctr" type="range" min="5" max="30" value="12" oninput="redrawCustom()">
+          <button class="on" onclick="uploadCustom()">Загрузить картинку</button>
+        </div>
+      </div>
+      <div id="c_stat" class="hint" style="margin-top:6px"></div>
+
+      <div class="sec-lbl" style="margin-top:14px;padding-top:10px;border-top:1px solid var(--card-border)">Готовые пресеты анимации (1 клик)</div>
+      <div class="grid2" style="margin-top:6px">
+        <button onclick="applyPresetAnim('snow')">❄️ Снежинки</button>
+        <button onclick="applyPresetAnim('tree')">🎄 Ёлка</button>
+        <button onclick="applyPresetAnim('fire')">🔥 Камин</button>
+        <button onclick="applyPresetAnim('clock_snow')">🌨️ Часы + снег</button>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <span class="hint">Скорость анимаций пресетов / редактора</span>
+        <span class="hint" id="cfps_lbl">8 FPS</span>
+      </div>
+      <input id="sl_cfps" type="range" min="2" max="24" value="8" oninput="document.getElementById('cfps_lbl').textContent=this.value+' FPS';debounce('cfps',()=>act('custom_fps&val='+this.value),80)">
+      <div id="preset_stat" class="hint" style="margin-top:4px"></div>
+
+      <div class="sec-lbl" style="margin-top:14px;padding-top:10px;border-top:1px solid var(--card-border)">Покадровый редактор анимации 25×16</div>
+      <canvas id="ed_cv" width="25" height="16" style="width:100%;aspect-ratio:25/16;image-rendering:pixelated;background:#05070b;border:1px solid var(--card-border);border-radius:8px;touch-action:none;cursor:crosshair"></canvas>
+      <div class="row" style="margin-top:8px;gap:6px">
+        <button id="ed_tool_draw" class="on" style="flex:1" onclick="edSetTool(1)">Кисть</button>
+        <button id="ed_tool_erase" style="flex:1" onclick="edSetTool(0)">Ластик</button>
+        <span class="hint" id="ed_br_lbl" style="min-width:34px;text-align:right">100%</span>
+        <input id="ed_br" type="range" min="15" max="100" value="100" style="width:90px;margin:0" oninput="document.getElementById('ed_br_lbl').textContent=this.value+'%'">
+      </div>
+      <div class="grid4" style="margin-top:8px">
+        <button onclick="edPrev()">◀</button>
+        <button id="ed_play" onclick="edTogglePlay()">▶</button>
+        <button onclick="edNext()">▶|</button>
+        <button onclick="edAddFrame()">+ Кадр</button>
+      </div>
+      <div class="grid3" style="margin-top:6px">
+        <button onclick="edDupFrame()">Дубль</button>
+        <button onclick="edClearFrame()">Очистить</button>
+        <button onclick="edDelFrame()">✕ Кадр</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <span class="hint" id="ed_info">Кадр 1 / 1</span>
+        <button class="on" onclick="edUpload()">Загрузить анимацию</button>
+      </div>
+      <div id="ed_stat" class="hint" style="margin-top:4px"></div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <div>
+          <div class="lbl">Блокировка кнопок</div>
+          <div class="hint">Детский замок: отключает кнопки и ручку громкости</div>
+        </div>
+        <button id="b_child_lock" onclick="toggleChildLock()">Выкл</button>
+      </div>
+      <div class="sec-lbl" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--card-border)">Автосон экрана ночью</div>
+      <div class="row">
+        <div class="hint">Гасить матрицу в 0 и будить на короткое время при голосе/кнопке</div>
+        <button id="b_auto_sleep" onclick="toggleAutoSleep()">Выкл</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <span class="hint">Время подсветки</span>
+        <span class="hint" id="as_lbl">12 с</span>
+      </div>
+      <input id="sl_as" type="range" min="5" max="30" value="12" oninput="document.getElementById('as_lbl').textContent=this.value+' с';debounced('as',()=>act('auto_sleep_secs&val='+this.value))">
+      <button style="width:100%;margin-top:6px" onclick="act('wake_screen')">Разбудить экран сейчас</button>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <div>
+          <div class="lbl">Тема оформления PWA</div>
+          <div class="hint">Стиль интерфейса на этом телефоне</div>
+        </div>
+      </div>
+      <div class="grid4" style="margin-top:8px">
+        <button id="th_midnight" onclick="setAppTheme('midnight')">Ночь</button>
+        <button id="th_tg" onclick="setAppTheme('tg')">TG 26</button>
+        <button id="th_ios" onclick="setAppTheme('ios')">iOS 26</button>
+        <button id="th_oled" onclick="setAppTheme('oled')">OLED</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <div>
+          <div class="lbl">Wiki и документация</div>
+          <div class="hint">Команды, настройка, требования, офлайн-режим и FAQ</div>
+        </div>
+        <button class="on" onclick="openWiki()">Открыть Wiki</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="align-items:center">
+        <div>
+          <div class="lbl">Оформление погоды и неба</div>
+          <div class="hint">Пример на белой матрице 25×16</div>
+        </div>
+        <canvas id="wx_prev" width="25" height="16" style="width:100px;height:64px;image-rendering:pixelated;background:#05070b;border:1px solid var(--card-border);border-radius:8px"></canvas>
+      </div>
+      <div class="sec-lbl">Иконка дома</div>
+      <div class="grid3">
+        <button id="hs_heart" onclick="act('hstyle&val=heart')">Сердце</button>
+        <button id="hs_house" onclick="act('hstyle&val=house')">Дом</button>
+        <button id="hs_therm" onclick="act('hstyle&val=therm')">Градусник</button>
+      </div>
+      <div class="sec-lbl">Режим неба</div>
+      <div class="grid3">
+        <button id="nm_auto" onclick="act('night_mode&val=auto')">Авто</button>
+        <button id="nm_day" onclick="act('night_mode&val=day')">День</button>
+        <button id="nm_night" onclick="act('night_mode&val=night')">Ночь</button>
+      </div>
+      <div class="sec-lbl">Ночное небо</div>
+      <div class="grid3">
+        <button id="ns_crescent" onclick="act('nstyle&val=crescent')">Месяц</button>
+        <button id="ns_full" onclick="act('nstyle&val=full')">Луна</button>
+        <button id="ns_clouds" onclick="act('nstyle&val=clouds')">Облака</button>
+      </div>
+      <div class="sec-lbl">Солнце (ясно)</div>
+      <div class="grid4">
+        <button id="ss_corona" onclick="act('sstyle&val=corona')">Корона</button>
+        <button id="ss_horizon" onclick="act('sstyle&val=horizon')">Горизонт</button>
+        <button id="ss_glow" onclick="act('sstyle&val=glow')">Ореол</button>
+        <button id="ss_sparkle" onclick="act('sstyle&val=sparkle')">Искры</button>
+      </div>
+      <div class="sec-lbl">Иконка погоды (тест)</div>
+      <div class="grid4">
+        <button id="ic_sun" onclick="act('weather&icon=sun')">Солнце</button>
+        <button id="ic_partly" onclick="act('weather&icon=partly')">Перем.</button>
+        <button id="ic_cloud" onclick="act('weather&icon=cloud')">Облачно</button>
+        <button id="ic_rain" onclick="act('weather&icon=rain')">Дождь</button>
+        <button id="ic_snow" onclick="act('weather&icon=snow')">Снег</button>
+        <button id="ic_storm" onclick="act('weather&icon=storm')">Гроза</button>
+        <button id="ic_fog" onclick="act('weather&icon=fog')">Туман</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="lbl">Сервисы</div>
+      <div class="hint" id="bridge_stat">Bridge :9091 — проверка...</div>
+      <div class="grid2" style="margin-top:10px">
+        <button onclick="window.open((window.STATION_CFG&&window.STATION_CFG.ha_url)||'/','_blank')">Home Assistant</button>
+        <button onclick="act('sync_time')">↻ Синхр. время</button>
+      </div>
+    </div>
+  </section>
+  <!-- DEDICATED FULL WIKI SECTION -->
+  <section id="tab_wiki" class="tab">
+    <div class="card">
+      <div class="row">
+        <div>
+          <div class="lbl">📖 Wiki · Станция Макс</div>
+          <div class="hint">Полная справка по настройке, функциям и командам</div>
+        </div>
+        <button class="pill" onclick="closeWiki()">← Назад</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="lbl">1. Что нужно для полноценной работы</div>
+      <div class="hint" style="margin-top:6px;line-height:1.55">
+        • <b>Яндекс Станция Макс (<code>YNDX-00053</code>)</b> с root/SSH (порт <code>2222</code>), свободно &gt; 500 МБ на <code>/data</code>.<br>
+        • <b>Сервер 24/7 в той же сети</b> (мини-ПК, LXC, Raspberry Pi с Linux или Docker) для <code>gemini-live-bridge</code>.<br>
+        • <b>Home Assistant + Music Assistant</b> (для умного дома, музыки, плейлистов и Zigbee <code>zha_telink</code>).<br>
+        • <b>Ключ Gemini API</b> из Google AI Studio (бесплатный тариф, можно несколько ключей для ротации + опциональный SOCKS5 прокси).<br>
+        • <b>Локальный сертификат <code>/ca.crt</code></b> (нужен один раз, чтобы установить PWA по <code>https://...:8443</code>).
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="lbl">2. Как настроить под себя (пошагово)</div>
+      <div class="hint" style="margin-top:6px;line-height:1.55">
+        1. Скопируйте <code>.env.example</code> → <b><code>.env.local</code></b> и задайте <code>GEMINI_API_KEYS</code>, <code>HA_URL</code>, <code>HA_TOKEN</code>, <code>MUSIC_PLAYER</code>, <code>MUSIC_SECONDARY_PLAYER</code>, <code>TODO_PROVIDER</code> (<code>ha_todo</code> / <code>todoist</code> / <code>vikunja</code>).<br>
+        2. Скопируйте <code>system_prompt_local.txt.example</code> → <b><code>system_prompt_local.txt</code></b> и впишите точные <code>entity_id</code> ваших датчиков, света, розеток и личные правила.<br>
+        3. В <code>config.js</code> на Станции можно задать <code>secondary_label</code> (имя кнопки второй колонки).<br>
+        4. Запустите мост (<code>scripts/setup_bridge.sh</code> или <code>docker compose up -d</code>) и проверьте всё командой <code>python3 scripts/doctor.py</code>.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="lbl">3. Голосовые команды (Gemini Live)</div>
+      <div class="hint" style="margin-top:6px;line-height:1.55">
+        <b>Таймеры:</b> «поставь таймер чай на 5 минут», «таймер на 10 минут до остановки», «какие таймеры идут?», «пауза / продолжи», «отложи на 5 минут», «отмени все».<br>
+        <b>Будильники:</b> «будильник на 7:30 по будням с рассветом», «список будильников», «стоп / выключи сигнал». В PWA доступны будильники <i>без рассвета</i>, выбор дней недели и график <b>N/M</b> (например <code>2/2</code>).<br>
+        <b>Таймер сна:</b> «выключи музыку через 30 минут», «выключи шум моря через 40 минут», «выключи розетку через 2 часа».<br>
+        <b>Музыка:</b> «включи плейлист …», «пауза / дальше / стоп», «громкость 40%», «перенеси на вторую колонку / на Макс», «объяви на всех колонках: …».<br>
+        <b>Тихие команды (без диалога):</b> «подсвети» (15 с), «включи / выключи ночник», «включи шум моря / костра / дождя / леса / ручья / поезда / водопада / метели / розовый шум».<br>
+        <b>Сценарии и умный дом:</b> «Доброе утро», «Спокойной ночи», «сколько градусов дома / на улице?», «включи/выключи свет», списки покупок.<br>
+        <b>Адаптивный шёпот:</b> говорите тихо — ответ станет тише, а матрица приглушится до <b>8%</b>.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="lbl">4. Что работает ОФЛАЙН (без интернета)</div>
+      <div class="hint" style="margin-top:6px;line-height:1.55">
+        • Нативные часы, погода, ночной автосон (<code>fb4 → 0</code>) и 10-минутный рассвет.<br>
+        • Физические кнопки, энкодер громкости (<b>±1</b> медленно / <b>±5</b> быстро), тумблер микрофона, детский замок.<br>
+        • <b>Звуки для сна (<code>OceanPlay</code>):</b> MP3/OGG/M4A/FLAC/WAV; громкость <b>0–100%</b> тише колонки, <b>101–200%</b> — усиление до +12 дБ.<br>
+        • <b>Fallback таймеров:</b> при недоступности моста Станция сама проиграет <code>alert_*.wav</code>.<br>
+        • Локальные сценарии <b>Zigbee B91 (<code>zha_telink</code>)</b> и прямой доступ к PWA по <code>http://&lt;station-ip&gt;:8088</code>.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="lbl">5. Экран 25×16, кольцо 24 LED и анимации</div>
+      <div class="hint" style="margin-top:6px;line-height:1.55">
+        • <b>Формат <code>25×16</code>:</b> белые светодиоды, каждый кадр — <code>1200</code> байт RGB888; пользовательская заставка/анимация хранится локально в <code>/data/pulsar-max/custom_fb4.raw</code>.<br>
+        • <b>Скорость пресетов:</b> зафиксирована на плавных <b>~8 FPS</b> (комфортно для пиксель-арта и без рывков).<br>
+        • <b>«Часы + снег» vs погода:</b> в погоде снег идёт только при реальном снеге на улице; пресет «Часы + снег» работает постоянно с часами по центру и сугробом снизу.<br>
+        • <b>Зона рассвета:</b> в будильниках выбирается <i>Верх (кольцо)</i>, <i>Низ (экран)</i> или <i>Оба</i>.<br>
+        • <b>Верхнее кольцо (24 LED):</b> ночник, рассвет, индикация Gemini и 6 режимов под музыку.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="lbl">6. Частые вопросы (FAQ)</div>
+      <div class="hint" style="margin-top:6px;line-height:1.55">
+        • <b>Зачем HTTPS <code>:8443</code>?</b> Same-origin прокси объединяет <code>/api/*</code> моста и интерфейс Станции, чтобы Chrome разрешал установку PWA и Service Worker.<br>
+        • <b>Свои мелодии:</b> до <b>10 МБ</b> (<code>MP3/OGG/M4A/WAV/FLAC/OPUS/AAC</code>), оптимум — 5–15 с.<br>
+        • <b>Плейлисты:</b> тянутся из <b>Music Assistant</b> — работает любой подключённый сервис (Яндекс Музыка, Spotify, YouTube Music и др.).<br>
+        • <b>Профили Gemini:</b> на Главной переключаются режимы <i>Ассистент</i>, <i>Тьютор EN</i> и <i>Сказка</i>.<br>
+        • <b>Темы PWA:</b> <i>Ночь</i>, <i>TG 26</i>, <i>iOS 26</i> и <i>OLED</i> переключаются во вкладке <i>Настройки</i>.
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<nav class="nav">
+  <button data-tab="home" class="active" onclick="showTab('home')"><span class="ni">🏠</span>Главная</button>
+  <button data-tab="media" onclick="showTab('media')"><span class="ni">🎵</span>Медиа</button>
+  <button data-tab="timers" onclick="showTab('timers')"><span class="ni">⏱</span>Таймеры</button>
+  <button data-tab="light" onclick="showTab('light')"><span class="ni">💡</span>Свет</button>
+  <button data-tab="settings" onclick="showTab('settings')"><span class="ni">⚙️</span>Настройки</button>
+</nav>
+
+<script>
+const BRIDGE_API = location.protocol === 'https:' ? '' : ((window.STATION_CFG && window.STATION_CFG.bridge_api) || '');
+let curState = {}, curRgb = '255,110,20', curRb = 100, musicTarget = 'station', tmrs = {};
+
+function vib() { try { navigator.vibrate && navigator.vibrate(10); } catch (e) {} }
+function debounce(key, fn, ms = 110) { clearTimeout(tmrs[key]); tmrs[key] = setTimeout(fn, ms); }
+function setCls(id, cond, cls = 'on') { const el = document.getElementById(id); if (el) el.classList.toggle(cls, !!cond); }
+function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return `${(n >> 16) & 255},${(n >> 8) & 255},${n & 255}`; }
+function rgbToHex(s) {
+  const p = (s || '255,255,255').split(',').map(x => Math.max(0, Math.min(255, parseInt(x, 10) || 0)));
+  return '#' + p.map(x => x.toString(16).padStart(2, '0')).join('');
+}
+function fmtRem(sec) {
+  sec = Math.max(0, sec | 0);
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  return (h ? h + ':' : '') + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+}
+
+function showTab(name) {
+  vib();
+  document.querySelectorAll('.tab').forEach(el => el.classList.toggle('active', el.id === 'tab_' + name));
+  document.querySelectorAll('.nav button').forEach(el => el.classList.toggle('active', el.dataset.tab === name));
+  try { localStorage.setItem('smax_tab', name); } catch (e) {}
+  if (name === 'timers' || name === 'settings') loadBridgeState();
+  if (name === 'media' && !window._plLoaded) loadPlaylists();
+}
+
+async function act(c) {
+  if (c !== 'status') vib();
+  try {
+    const r = await fetch('/cgi-bin/api?cmd=' + c, { cache: 'no-store' });
+    const s = await r.json();
+    document.getElementById('dot').classList.add('ok');
+    render(s);
+  } catch (e) {
+    document.getElementById('dot').classList.remove('ok');
+  }
+}
+
+async function bPost(path, body) {
+  vib();
+  const r = await fetch(BRIDGE_API + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+  return r.json();
+}
+
+async function runRoutine(name, play_music) { await bPost('/api/routine', { name, play_music }); act('status'); }
+
+let timerMode = 'once';
+function setTimerMode(m) {
+  timerMode = m;
+  setCls('tm_mode_once', m === 'once');
+  setCls('tm_mode_repeat', m === 'repeat');
+}
+async function stopRinging() {
+  await bPost('/api/ringing/stop', {});
+  document.getElementById('ringing_banner').style.display = 'none';
+  loadBridgeState();
+}
+async function setAssistantMode(m) {
+  ['default','english_tutor','story_quest'].forEach(k => setCls('am_' + k, k === m));
+  await bPost('/api/mode', { mode: m });
+  loadBridgeState();
+}
+
+function setAppTheme(name) {
+  const valid = ['midnight', 'tg', 'ios', 'oled'];
+  const t = valid.includes(name) ? name : 'midnight';
+  document.body.setAttribute('data-theme', t);
+  valid.forEach(k => setCls('th_' + k, k === t));
+  try { localStorage.setItem('smax_theme', t); } catch (e) {}
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', { midnight:'#090d14', ios:'#07080c', tg:'#0e1621', oled:'#000000' }[t]);
+}
+
+let _prevTab = 'home';
+function openWiki() {
+  const cur = document.querySelector('.tab.active');
+  if (cur && cur.id !== 'tab_wiki') _prevTab = cur.id.replace('tab_', '');
+  document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab_wiki').classList.add('active');
+  document.querySelectorAll('.nav button').forEach(el => el.classList.remove('active'));
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+function closeWiki() {
+  showTab(_prevTab || 'home');
+}
+
+let _curChildLock = 0, _curAutoSleep = 0;
+function toggleChildLock() { act('child_lock&val=' + (_curChildLock ? 0 : 1)); }
+function toggleAutoSleep() { act('auto_sleep&val=' + (_curAutoSleep ? 0 : 1)); }
+
+async function applyPresetAnim(name) {
+  const st = document.getElementById('preset_stat');
+  st.textContent = 'Генерация пресета...';
+  const W = 25, H = 16, N = 24;
+  const raw = new Uint8Array(N * W * H * 3);
+  const put = (fi, x, y, v) => {
+    const ix = Math.round(x), iy = Math.round(y);
+    if (ix < 0 || ix >= W || iy < 0 || iy >= H) return;
+    const val = Math.max(0, Math.min(255, Math.round(v)));
+    const p = (fi * W * H + iy * W + ix) * 3;
+    raw[p] = raw[p + 1] = raw[p + 2] = Math.max(raw[p], val);
+  };
+  // Weather-style '+' cross snowflakes + soft specks (exact match to idle_ui.rs draw_snow_field)
+  const drawCrossFlake = (fi, cx, cy) => {
+    put(fi, cx, cy, 235);
+    put(fi, cx - 1, cy, 110); put(fi, cx + 1, cy, 110);
+    put(fi, cx, cy - 1, 110); put(fi, cx, cy + 1, 110);
+  };
+  const drawSoftSnow = (fi, maxH) => {
+    const h = maxH || 15;
+    const step = Math.floor(fi / 2); // exact integer step, zero stutter
+    for (let i = 0; i < 3; i++) {
+      const sway = ((step + i) % 3) - 1;
+      const sx = (4 + i * 8 + sway + W) % W;
+      const sy = 1 + ((step + i * 4) % Math.max(1, h - 2));
+      drawCrossFlake(fi, sx, sy);
+    }
+    for (let i = 0; i < 4; i++) {
+      const sx = (1 + i * 6 + (step % 2)) % W;
+      const sy = (step + i * 3 + 2) % h;
+      put(fi, sx, sy, 110);
+    }
+  };
+  const digits = {
+    '0':['111','101','101','101','111'],'1':['010','110','010','010','111'],
+    '2':['111','001','111','100','111'],'3':['111','001','111','001','111'],
+    '4':['101','101','111','001','001'],'5':['111','100','111','001','111'],
+    '6':['111','100','111','101','111'],'7':['111','001','001','001','001'],
+    '8':['111','101','111','101','111'],'9':['111','101','111','001','111'],
+    ':':['0','1','0','1','0']
+  };
+  const now = new Date();
+  const hm = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+  for (let fi = 0; fi < N; fi++) {
+    if (name === 'snow') {
+      drawSoftSnow(fi, 16);
+    } else if (name === 'clock_snow') {
+      drawSoftSnow(fi, 13);
+      // Small cozy snowdrift under the centered clock
+      const drift = [1,1,1,2,2,2,2,1,2,2,2,2,2,2,2,1,2,2,2,2,2,1,1,1,1];
+      for (let x = 0; x < W; x++) {
+        for (let h = 0; h < drift[x]; h++) {
+          put(fi, x, 15 - h, h === drift[x] - 1 ? 155 : 95);
+        }
+      }
+      // Centered clock
+      let totalW = 0;
+      for (const ch of hm) { const g = digits[ch]; if (g) totalW += g[0].length + 1; }
+      let cx = Math.floor((W - (totalW - 1)) / 2);
+      for (const ch of hm) {
+        const g = digits[ch]; if (!g) continue;
+        for (let r = 0; r < g.length; r++) for (let c = 0; c < g[r].length; c++) {
+          if (g[r][c] === '1') put(fi, cx + c, 5 + r, 255);
+        }
+        cx += g[0].length + 1;
+      }
+    } else if (name === 'tree') {
+      // Clean pine tree with NO snow + twinkling garlands
+      for (let y = 2; y <= 12; y++) {
+        const hw = Math.floor(((y - 1) * 0.68));
+        for (let x = 12 - hw; x <= 12 + hw; x++) {
+          const edge = (x === 12 - hw || x === 12 + hw || y === 12);
+          put(fi, x, y, edge ? 115 : 42);
+        }
+      }
+      // Glowing star on top
+      const starB = (fi % 4 < 2) ? 255 : 170;
+      put(fi, 12, 0, starB); put(fi, 11, 1, starB * 0.7); put(fi, 12, 1, 255); put(fi, 13, 1, starB * 0.7);
+      // Trunk
+      put(fi, 12, 13, 110); put(fi, 11, 14, 95); put(fi, 12, 14, 125); put(fi, 13, 14, 95);
+      // Twinkling garlands
+      const bulbs = [
+        [12,4,0],[10,6,1],[13,6,2],[15,7,0],[9,8,2],[11,8,3],[14,8,1],
+        [8,10,0],[10,10,2],[12,10,1],[15,10,3],[17,10,0],[9,12,1],[13,12,2],[16,12,3]
+      ];
+      bulbs.forEach(([gx, gy, ph]) => {
+        const on = ((fi + ph * 2) % 6) < 2;
+        put(fi, gx, gy, on ? 255 : 55);
+      });
+    } else if (name === 'fire') {
+      // Cozy fireplace frame (NO snow) with warm flickering flames inside
+      const tau = Math.PI * 2;
+      const ph = (fi / N) * tau;
+      for (let x = 3; x <= 21; x++) { put(fi, x, 2, 100); put(fi, x, 15, 130); }
+      for (let y = 2; y <= 15; y++) { put(fi, 3, y, 100); put(fi, 4, y, 65); put(fi, 20, y, 65); put(fi, 21, y, 100); }
+      for (let x = 6; x <= 18; x++) {
+        const wave = Math.sin(x * 0.75 + ph * 2) * 1.6 + Math.cos(x * 0.45 - ph * 1) * 1.2;
+        const arch = 1 - Math.abs(x - 12) / 7.2;
+        const h = Math.max(2, Math.min(9.5, 4.5 + wave + arch * 3.5));
+        for (let y = 14; y >= Math.floor(14 - h); y--) {
+          const rel = (14 - y) / h;
+          put(fi, x, y, (1 - rel * 0.68) * 245);
+        }
+      }
+      // Bright embers rising steadily upward inside the hearth
+      const sparks = [[9,0],[12,8],[15,16]];
+      sparks.forEach(([sx, offset]) => {
+        const age = (fi + offset) % N;
+        const progress = age / N; // 0 -> 1 rising smoothly
+        const ey = Math.round(11 - progress * 8);
+        const ex = sx + Math.round(Math.sin(progress * tau) * 0.8);
+        if (ey >= 3 && ey <= 11 && progress < 0.85) {
+          put(fi, ex, ey, 255); // bright spark core
+        }
+      });
+    }
+  }
+  let bin = '';
+  for (let i = 0; i < raw.length; i++) bin += String.fromCharCode(raw[i]);
+  const res = await bPost('/api/screen/upload', { data_b64: btoa(bin) });
+  st.textContent = res.ok ? `Включён пресет «${name}» (${res.frames} кадров)` : ('Ошибка: ' + res.error);
+  if (res.ok) act('status');
+}
+
+async function setMelody(m) {
+  await bPost('/api/alert/melody', { melody: m });
+  loadBridgeState();
+}
+async function previewMelody() {
+  document.getElementById('mel_stat').textContent = 'Воспроизведение на Станции...';
+  const r = await bPost('/api/alert/preview', {});
+  document.getElementById('mel_stat').textContent = r.ok ? `Тест: ${r.melody}` : ('Ошибка: ' + (r.melody || ''));
+}
+function uploadMelody(inp) {
+  const f = inp.files && inp.files[0];
+  if (!f) return;
+  if (f.size > 10 * 1024 * 1024) { document.getElementById('mel_stat').textContent = 'Файл больше 10 МБ'; return; }
+  const ext = (f.name.split('.').pop() || 'mp3').toLowerCase();
+  const rd = new FileReader();
+  rd.onload = async () => {
+    const b64 = String(rd.result).split(',')[1] || '';
+    document.getElementById('mel_stat').textContent = 'Загрузка...';
+    const r = await bPost('/api/alert/upload', { ext, data_b64: b64 });
+    document.getElementById('mel_stat').textContent = r.ok ? `Своя мелодия загружена (${Math.round(r.bytes/1024)} КБ)` : ('Ошибка: ' + r.error);
+    if (r.ok) loadBridgeState();
+  };
+  rd.readAsDataURL(f);
+}
+
+async function loadBridgeState() {
+  try {
+    const r = await fetch(BRIDGE_API + '/api/state', { cache: 'no-store' });
+    const d = await r.json();
+    const rb = document.getElementById('ringing_banner');
+    if (d.ringing && d.ringing.active) {
+      rb.style.display = 'block';
+      document.getElementById('ringing_title').textContent = `🔔 Сработал ${d.ringing.kind === 'alarm' ? 'будильник' : 'таймер'}: ${d.ringing.label || ''}`;
+    } else {
+      rb.style.display = 'none';
+    }
+    const mel = (d.alert && d.alert.melody) || 'chime';
+    const melNames = { chime: 'Мягкий перезвон', harp: 'Арфа', musicbox: 'Шкатулка', bells: 'Колокольчики', custom: 'Своя мелодия' };
+    const ml = document.getElementById('mel_lbl'); if (ml) ml.textContent = melNames[mel] || mel;
+    ['chime','harp','musicbox','bells','custom'].forEach(k => setCls('mel_' + k, mel === k));
+    const am = d.assistant_mode || 'default';
+    ['default','english_tutor','story_quest'].forEach(k => setCls('am_' + k, am === k));
+    document.getElementById('bridge_stat').textContent = `Bridge :9091 — OK (таймеров: ${d.timers.length}, будильников: ${d.alarms.length})`;
+    document.getElementById('timers_list').innerHTML = d.timers.length
+      ? d.timers.map(t => `<div class="list-item"><span>${t.label} — <b>${fmtRem(t.remaining_seconds)}</b>${t.ring_mode === 'repeat' ? ' 🔁' : ''}${t.paused ? ' <span class="hint">(пауза)</span>' : ''}</span><div class="row" style="gap:4px">${t.paused ? `<button onclick="resumeTimer(${t.id})">▶</button>` : `<button onclick="pauseTimer(${t.id})">⏸</button>`}<button onclick="cancelTimer(${t.id})">✕</button></div></div>`).join('')
+      : 'Нет активных таймеров';
+    document.getElementById('delayed_list').innerHTML = d.delayed.length
+      ? d.delayed.map(x => `<div class="list-item"><span>${x.label} — <b>${fmtRem(x.remaining_seconds)}</b></span><button onclick="cancelDelayed(${x.id})">✕</button></div>`).join('')
+      : 'Нет отложенных задач';
+    const repMap = { once: 'раз', daily: 'ежедн.', weekdays: 'будни', weekends: 'выходн.' };
+    const dayNames = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+    const fmtAlRep = (a) => {
+      if (a.repeat === 'days' && Array.isArray(a.days) && a.days.length) return a.days.map(i => dayNames[i]).join(',');
+      if (a.repeat === 'cycle') return `${a.cycle_on || 2}/${a.cycle_off || 2}` + (a.cycle_start ? ` с ${a.cycle_start.slice(5)}` : '');
+      return repMap[a.repeat] || a.repeat;
+    };
+    document.getElementById('alarms_list').innerHTML = d.alarms.length
+      ? d.alarms.map(a => `<div class="list-item"><span>${a.sunrise ? '🌅' : '🔔'} <b>${a.time}</b> · ${a.label} (${fmtAlRep(a)})</span><button onclick="cancelAlarm('${(a.label||'').replace(/'/g,'')}')">✕</button></div>`).join('')
+      : 'Нет будильников';
+  } catch (e) {
+    document.getElementById('bridge_stat').textContent = 'Bridge :9091 — нет связи';
+    document.getElementById('timers_list').textContent = 'Bridge :9091 недоступен';
+  }
+}
+async function quickTimer(sec, lbl) { await bPost('/api/timer', { seconds: sec, label: lbl, ring_mode: timerMode }); loadBridgeState(); }
+async function addCustomTimer() {
+  const m = Math.max(1, parseInt(document.getElementById('tm_min').value, 10) || 5);
+  const lbl = document.getElementById('tm_lbl').value.trim() || (m + ' мин');
+  await bPost('/api/timer', { seconds: m * 60, label: lbl, ring_mode: timerMode });
+  document.getElementById('tm_lbl').value = '';
+  loadBridgeState();
+}
+async function pauseTimer(id) { await bPost('/api/timer/pause', { id }); loadBridgeState(); }
+async function resumeTimer(id) { await bPost('/api/timer/resume', { id }); loadBridgeState(); }
+async function cancelTimer(id) { await bPost('/api/timer/cancel', { id }); loadBridgeState(); }
+async function cancelAllTimers() { await bPost('/api/timer/cancel', { label: 'all' }); loadBridgeState(); }
+async function addSleepTimer(min) { await bPost('/api/sleep_timer', { minutes: min, target: 'all' }); showTab('timers'); }
+async function cancelDelayed(id) { await bPost('/api/delayed/cancel', { id }); loadBridgeState(); }
+let _alSunrise = true;
+let _alDays = new Set([0, 1, 2, 3, 4]);
+function toggleAlSunrise() {
+  _alSunrise = !_alSunrise;
+  const b = document.getElementById('al_sr_btn');
+  if (b) { b.textContent = _alSunrise ? '🌅 С рассветом' : '🔔 Без рассвета'; b.className = _alSunrise ? 'warm' : ''; }
+}
+function toggleAlDay(d) {
+  if (_alDays.has(d)) _alDays.delete(d); else _alDays.add(d);
+  setCls('ald_' + d, _alDays.has(d));
+}
+function onAlarmRepChange() {
+  const rep = document.getElementById('al_rep').value;
+  document.getElementById('al_days_box').style.display = rep === 'days' ? 'flex' : 'none';
+  document.getElementById('al_cycle_box').style.display = rep === 'cycle' ? 'flex' : 'none';
+  const cs = document.getElementById('al_cstart');
+  if (rep === 'cycle' && cs && !cs.value) cs.value = new Date().toISOString().slice(0, 10);
+}
+async function addAlarm() {
+  const time = document.getElementById('al_time').value || '07:30';
+  const repeat = document.getElementById('al_rep').value;
+  const label = document.getElementById('al_lbl').value.trim() || (_alSunrise ? 'будильник' : 'напоминание');
+  const payload = { time, repeat, label, sunrise: _alSunrise };
+  if (repeat === 'days') payload.days = Array.from(_alDays).sort();
+  if (repeat === 'cycle') {
+    payload.cycle_on = Math.max(1, parseInt(document.getElementById('al_con').value, 10) || 2);
+    payload.cycle_off = Math.max(1, parseInt(document.getElementById('al_coff').value, 10) || 2);
+    payload.cycle_start = document.getElementById('al_cstart').value || new Date().toISOString().slice(0, 10);
+  }
+  await bPost('/api/alarm', payload);
+  document.getElementById('al_lbl').value = '';
+  loadBridgeState();
+}
+async function cancelAlarm(label) { await bPost('/api/alarm/cancel', { id_or_label: label }); loadBridgeState(); }
+
+function setMusicTarget(t) {
+  musicTarget = t;
+  ['station','secondary','all'].forEach(k => { setCls('mt_' + k, k === t); setCls('hmt_' + k, k === t); });
+}
+async function musicCmd(action, tgt) { await bPost('/api/music', { action, target: tgt || musicTarget }); }
+async function loadPlaylists() {
+  const box = document.getElementById('pl_list');
+  box.innerHTML = '<span class="hint">Загрузка...</span>';
+  try {
+    const r = await fetch(BRIDGE_API + '/api/playlists', { cache: 'no-store' });
+    const d = await r.json();
+    window._plLoaded = true;
+    const pls = d.playlists || [];
+    box.innerHTML = pls.slice(0, 12).map(n => `<button style="font-size:12px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" onclick="playPlaylist('${n.replace(/'/g,'')}')">♪ ${n}</button>`).join('');
+  } catch (e) {
+    box.innerHTML = '<span class="hint">Ошибка загрузки</span>';
+  }
+}
+async function playPlaylist(name) { await bPost('/api/music', { action: 'search', query: name, media_type: 'playlist', target: musicTarget }); }
+
+function setRing(rgb) { curRgb = rgb; act('ring&rgb=' + rgb + '&bright=' + curRb); }
+function setVizRingRgb(rgb) { act('viz_ring_rgb&val=' + rgb); }
+function hslToRgbStr(h) {
+  h = ((h % 360) + 360) % 360;
+  const x = 1 - Math.abs(((h / 60) % 2) - 1);
+  let r = 0, g = 0, b = 0;
+  if (h < 60) [r, g, b] = [1, x, 0];
+  else if (h < 120) [r, g, b] = [x, 1, 0];
+  else if (h < 180) [r, g, b] = [0, 1, x];
+  else if (h < 240) [r, g, b] = [0, x, 1];
+  else if (h < 300) [r, g, b] = [x, 0, 1];
+  else [r, g, b] = [1, 0, x];
+  return `${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(b * 255)}`;
+}
+function setVizRingHue(h) {
+  const rgb = hslToRgbStr(parseFloat(h) || 0);
+  document.getElementById('vr_picker').value = rgbToHex(rgb);
+  debounce('vrh', () => act('viz_ring_rgb&val=' + rgb), 90);
+}
+function setRingHex(h) { setRing(hexToRgb(h)); }
+function setClockHex(h) { act('clock_rgb&val=' + hexToRgb(h)); }
+let _customImg = null, _customBytes = null;
+function previewCustom(inp) {
+  const f = inp.files && inp.files[0];
+  if (!f) return;
+  const img = new Image();
+  img.onload = () => { _customImg = img; redrawCustom(); };
+  img.src = URL.createObjectURL(f);
+}
+function redrawCustom() {
+  if (!_customImg) return;
+  const ctr = (parseInt(document.getElementById('c_ctr').value, 10) || 12) / 10;
+  document.getElementById('c_ctr_lbl').textContent = ctr.toFixed(1);
+  const cv = document.getElementById('c_prev');
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, 25, 16);
+  const scale = Math.min(25 / _customImg.width, 16 / _customImg.height);
+  const w = _customImg.width * scale, h = _customImg.height * scale;
+  ctx.drawImage(_customImg, (25 - w) / 2, (16 - h) / 2, w, h);
+  const imgd = ctx.getImageData(0, 0, 25, 16);
+  const out = new Uint8Array(25 * 16 * 3);
+  for (let i = 0; i < 25 * 16; i++) {
+    let g = 0.299 * imgd.data[i * 4] + 0.587 * imgd.data[i * 4 + 1] + 0.114 * imgd.data[i * 4 + 2];
+    g = Math.max(0, Math.min(255, Math.round(g * ctr)));
+    imgd.data[i * 4] = imgd.data[i * 4 + 1] = imgd.data[i * 4 + 2] = g;
+    imgd.data[i * 4 + 3] = 255;
+    out[i * 3] = out[i * 3 + 1] = out[i * 3 + 2] = g;
+  }
+  ctx.putImageData(imgd, 0, 0);
+  _customBytes = out;
+  document.getElementById('c_stat').textContent = 'Готово к отправке (25×16, 1200 байт)';
+}
+async function uploadCustom() {
+  if (!_customBytes) { document.getElementById('c_stat').textContent = 'Сначала выбери картинку'; return; }
+  let bin = '';
+  for (let i = 0; i < _customBytes.length; i++) bin += String.fromCharCode(_customBytes[i]);
+  const res = await bPost('/api/screen/upload', { data_b64: btoa(bin) });
+  document.getElementById('c_stat').textContent = res.ok ? `Загружено (${res.frames} кадр)` : ('Ошибка: ' + res.error);
+  if (res.ok) act('status');
+}
+
+// Frame-by-frame 25x16 animation editor
+let edFrames = [new Uint8Array(25 * 16)];
+let edIdx = 0, edTool = 1, edTimer = null, edDrawing = false;
+function edSetTool(t) { edTool = t; setCls('ed_tool_draw', t === 1); setCls('ed_tool_erase', t === 0); }
+function edRender() {
+  const cv = document.getElementById('ed_cv');
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  const f = edFrames[edIdx];
+  const img = ctx.createImageData(25, 16);
+  for (let i = 0; i < 25 * 16; i++) {
+    const v = f[i];
+    img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v;
+    img.data[i * 4 + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  document.getElementById('ed_info').textContent = `Кадр ${edIdx + 1} / ${edFrames.length}`;
+}
+function edPaintAt(ev) {
+  const cv = document.getElementById('ed_cv');
+  const r = cv.getBoundingClientRect();
+  const pt = ev.touches ? ev.touches[0] : ev;
+  const x = Math.floor(((pt.clientX - r.left) / r.width) * 25);
+  const y = Math.floor(((pt.clientY - r.top) / r.height) * 16);
+  if (x < 0 || x >= 25 || y < 0 || y >= 16) return;
+  const v = edTool ? Math.round((parseInt(document.getElementById('ed_br').value, 10) || 100) * 2.55) : 0;
+  edFrames[edIdx][y * 25 + x] = v;
+  edRender();
+}
+function edInit() {
+  const cv = document.getElementById('ed_cv');
+  if (!cv || cv._bound) return;
+  cv._bound = true;
+  cv.addEventListener('pointerdown', (e) => { edDrawing = true; cv.setPointerCapture(e.pointerId); edPaintAt(e); });
+  cv.addEventListener('pointermove', (e) => { if (edDrawing) edPaintAt(e); });
+  cv.addEventListener('pointerup', () => { edDrawing = false; });
+  edRender();
+}
+function edPrev() { edIdx = (edIdx - 1 + edFrames.length) % edFrames.length; edRender(); }
+function edNext() { edIdx = (edIdx + 1) % edFrames.length; edRender(); }
+function edAddFrame() { if (edFrames.length >= 60) return; edFrames.splice(edIdx + 1, 0, new Uint8Array(25 * 16)); edIdx++; edRender(); }
+function edDupFrame() { if (edFrames.length >= 60) return; edFrames.splice(edIdx + 1, 0, new Uint8Array(edFrames[edIdx])); edIdx++; edRender(); }
+function edClearFrame() { edFrames[edIdx].fill(0); edRender(); }
+function edDelFrame() { if (edFrames.length <= 1) { edClearFrame(); return; } edFrames.splice(edIdx, 1); edIdx = Math.min(edIdx, edFrames.length - 1); edRender(); }
+function edTogglePlay() {
+  const btn = document.getElementById('ed_play');
+  if (edTimer) { clearInterval(edTimer); edTimer = null; btn.textContent = '▶'; return; }
+  btn.textContent = '⏸';
+  edTimer = setInterval(() => { edIdx = (edIdx + 1) % edFrames.length; edRender(); }, 180);
+}
+async function edUpload() {
+  const out = new Uint8Array(edFrames.length * 25 * 16 * 3);
+  for (let fi = 0; fi < edFrames.length; fi++) {
+    const f = edFrames[fi], off = fi * 1200;
+    for (let i = 0; i < 400; i++) out[off + i * 3] = out[off + i * 3 + 1] = out[off + i * 3 + 2] = f[i];
+  }
+  let bin = '';
+  for (let i = 0; i < out.length; i++) bin += String.fromCharCode(out[i]);
+  const res = await bPost('/api/screen/upload', { data_b64: btoa(bin) });
+  document.getElementById('ed_stat').textContent = res.ok ? `Анимация загружена (${res.frames} кадр.)` : ('Ошибка: ' + res.error);
+  if (res.ok) act('status');
+}
+setTimeout(edInit, 50);
+function setRingBright(v) {
+  curRb = v;
+  document.getElementById('rb_lbl').textContent = v + '%';
+  document.getElementById('hrb_lbl').textContent = v + '%';
+  document.getElementById('sl_rb').value = v;
+  document.getElementById('sl_hrb').value = v;
+  debounce('rb', () => act('ring&rgb=' + curRgb + '&bright=' + v));
+}
+function setVol(v) { document.getElementById('vol_lbl').textContent = v + '%'; debounce('vol', () => act('volume&val=' + v), 90); }
+function setDayBright(v) { document.getElementById('db_lbl').textContent = v + '%'; debounce('db', () => act('day_bright&val=' + v)); }
+function setNightBright(v) { document.getElementById('nb_lbl').textContent = v + '%'; debounce('nb', () => act('night_bright&val=' + v)); }
+function setSb(v) { document.getElementById('sb_lbl').textContent = v + '%'; debounce('sb', () => act('sbright&val=' + v)); }
+function saveNightHours() { act('night_hours&start=' + document.getElementById('ns_in').value + '&end=' + document.getElementById('ne_in').value); }
+
+function drawWxPreview(s) {
+  const cv = document.getElementById('wx_prev');
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 25, 16);
+  const px = (x, y, a = 1) => { const v = Math.round(255 * a); ctx.fillStyle = `rgb(${v},${v},${v})`; ctx.fillRect(x, y, 1, 1); };
+  const isNight = s.night_mode === 'night' || (s.night_mode === 'auto' && ((new Date().getHours() >= (s.night_start ?? 22)) || (new Date().getHours() < (s.night_end ?? 7))));
+  if (isNight) {
+    px(2, 6, 0.3); px(19, 2, 0.8); px(5, 2, 0.5);
+    if (s.nstyle === 'full') { for (let y = 2; y <= 4; y++) for (let x = 10; x <= 14; x++) px(x, y, 0.85); }
+    else { px(11,1,0.9); px(12,1,0.9); px(10,2,0.9); px(10,3,0.9); px(10,4,0.9); px(11,5,0.9); px(12,5,0.9); }
+    if (s.nstyle === 'clouds') { for (let x = 14; x <= 20; x++) px(x, 5, 0.5); for (let x = 15; x <= 19; x++) px(x, 4, 0.5); }
+  } else {
+    const ic = s.icon || 'cloud';
+    if (ic === 'sun') {
+      if (s.sstyle === 'horizon') { for (let x = 10; x <= 14; x++) { px(x, 6, 0.9); px(x, 5, 0.7); } px(12, 2, 0.8); px(8, 3, 0.6); px(16, 3, 0.6); }
+      else if (s.sstyle === 'sparkle') { for (let y = 1; y <= 3; y++) for (let x = 19; x <= 21; x++) px(x, y, 0.9); px(6, 2, 0.6); px(12, 4, 0.7); }
+      else { for (let y = 2; y <= 4; y++) for (let x = 11; x <= 13; x++) px(x, y, 0.95); px(12,1,0.7); px(12,5,0.7); px(10,3,0.7); px(14,3,0.7); }
+    } else if (ic === 'rain' || ic === 'storm') {
+      for (let x = 8; x <= 16; x++) px(x, 2, 0.7); for (let x = 10; x <= 14; x++) px(x, 1, 0.7);
+      if (ic === 'storm') { px(13,3,1); px(12,4,1); px(11,5,1); }
+      else { px(9,4,0.8); px(12,5,0.8); px(15,4,0.8); }
+    } else if (ic === 'snow') {
+      px(6,2,0.9); px(12,3,0.9); px(18,2,0.9); px(9,5,0.6); px(15,5,0.6);
+    } else {
+      for (let x = 8; x <= 16; x++) px(x, 4, 0.7); for (let x = 9; x <= 15; x++) px(x, 3, 0.8); for (let x = 11; x <= 13; x++) px(x, 2, 0.8);
+    }
+  }
+  // Tiny clock bar hint at bottom
+  for (let x = 4; x <= 9; x++) px(x, 10, 0.85); for (let x = 15; x <= 20; x++) px(x, 10, 0.85);
+  px(12, 11, 0.85); px(12, 13, 0.85);
+  for (let x = 4; x <= 9; x++) px(x, 14, 0.85); for (let x = 15; x <= 20; x++) px(x, 14, 0.85);
+}
+
+function render(s) {
+  curState = s;
+  curRgb = s.ring_rgb || curRgb;
+  curRb = s.ring_bright ?? curRb;
+  document.getElementById('stat').textContent = `${s.time || '--:--'} · Дом ${s.room}° · Улица ${s.out}°`;
+
+  const bo = document.getElementById('b_ocean');
+  bo.textContent = s.ocean ? 'Играет' : 'Выкл'; bo.className = s.ocean ? 'on' : '';
+  document.getElementById('t_ocean').classList.toggle('on', !!s.ocean);
+  document.getElementById('t_ocean_s').textContent = s.ocean ? (s.sound || 'вкл') : 'Выкл';
+  ['ocean','fire','forest','stream','waterfall','rain','blizzard','train','pink'].forEach(k => setCls('s_'+k, s.sound === k));
+
+  const vol = s.volume ?? 100;
+  document.getElementById('vol_lbl').textContent = vol + '%';
+  if (!tmrs.vol) document.getElementById('sl_vol').value = vol;
+
+  const bn = document.getElementById('b_nl');
+  bn.textContent = s.nightlight ? 'Вкл' : 'Выкл'; bn.className = s.nightlight ? 'warm' : '';
+  const bnh = document.getElementById('b_nl_home');
+  bnh.textContent = s.nightlight ? 'Вкл' : 'Выкл'; bnh.className = s.nightlight ? 'warm' : '';
+  document.getElementById('nl_lbl').textContent = `RGB ${curRgb} · ${curRb}%`;
+  document.getElementById('home_nl_lbl').textContent = s.nightlight ? `Горит · ${curRb}%` : 'Выключена';
+  document.getElementById('rb_lbl').textContent = curRb + '%';
+  document.getElementById('hrb_lbl').textContent = curRb + '%';
+  if (!tmrs.rb) { document.getElementById('sl_rb').value = curRb; document.getElementById('sl_hrb').value = curRb; }
+  document.getElementById('ring_picker').value = rgbToHex(curRgb);
+
+  setCls('t_gn', !!s.goodnight, 'on');
+  document.getElementById('t_gn_s').textContent = s.goodnight ? 'Активен' : 'Выкл';
+  setCls('b_sr', s.sunrise > 0, 'warm');
+  ['ring','matrix','both'].forEach(k => setCls('srt_' + k, (s.sunrise_target || 'both') === k));
+
+  ['auto','clock','off','custom'].forEach(m => setCls('d_'+m, s.display === m));
+  setCls('d_wtest', s.display === 'weather_test');
+  const srOn = s.show_room !== 0, soOn = s.show_out !== 0;
+  setCls('sr_tog', srOn); document.getElementById('sr_tog').textContent = 'Темп. дома: ' + (srOn ? 'вкл' : 'выкл');
+  setCls('so_tog', soOn); document.getElementById('so_tog').textContent = 'Темп. улицы: ' + (soOn ? 'вкл' : 'выкл');
+  if (document.activeElement.id !== 'dc_in') document.getElementById('dc_in').value = s.dur_clock ?? 10;
+  if (document.activeElement.id !== 'dr_in') document.getElementById('dr_in').value = s.dur_room ?? 4;
+  if (document.activeElement.id !== 'do_in') document.getElementById('do_in').value = s.dur_out ?? 4;
+
+  const db = s.day_bright ?? 65, nb = s.night_bright ?? 14;
+  document.getElementById('db_lbl').textContent = db + '%'; document.getElementById('db_rng').value = db;
+  document.getElementById('nb_lbl').textContent = nb + '%'; document.getElementById('nb_rng').value = nb;
+  if (document.activeElement.id !== 'ns_in') document.getElementById('ns_in').value = s.night_start ?? 22;
+  if (document.activeElement.id !== 'ne_in') document.getElementById('ne_in').value = s.night_end ?? 7;
+
+  const isAutoB = s.sbright === 'auto';
+  setCls('bm_auto', isAutoB);
+  setCls('bm_manual', !isAutoB);
+  document.getElementById('box_auto_bright').style.display = isAutoB ? 'block' : 'none';
+  document.getElementById('box_man_bright').style.display = isAutoB ? 'none' : 'block';
+  document.getElementById('sb_lbl').textContent = (isAutoB ? 50 : s.sbright) + '%';
+  if (!isAutoB && !tmrs.sb) document.getElementById('sl_sb').value = s.sbright;
+  const gfps = s.fps ?? 10;
+  const gfl = document.getElementById('fps_lbl'); if (gfl) gfl.textContent = gfps + ' FPS';
+  const gfr = document.getElementById('sl_fps'); if (gfr && !tmrs.fps) gfr.value = gfps;
+  const cfps = s.custom_fps ?? 8;
+  const cfl = document.getElementById('cfps_lbl'); if (cfl) cfl.textContent = cfps + ' FPS';
+  const cfr = document.getElementById('sl_cfps'); if (cfr && !tmrs.cfps) cfr.value = cfps;
+
+  ['auto','barsBottom','barsCenter','flame','waveCenter','pads','bricksSmall','clockBars','pulse'].forEach(k => setCls('vs_'+k, s.viz_style === k));
+  const vr = s.viz_ring || 'off';
+  window._vr = vr;
+  ['off','vu','pulse','rainbow','fire','custom'].forEach(k => setCls('vr_' + k, vr === k));
+  const vcb = document.getElementById('vr_custom_box');
+  if (vcb) vcb.style.display = (vr === 'custom') ? 'block' : 'none';
+  if (s.viz_ring_rgb) document.getElementById('vr_picker').value = rgbToHex(s.viz_ring_rgb);
+  ['steady','pulse','spin','sparkle','flow','breathe'].forEach(k => setCls('vrb_' + k, (s.viz_ring_beh || 'pulse') === k));
+
+  ['heart','house','therm'].forEach(k => setCls('hs_'+k, s.hstyle === k));
+  ['auto','day','night'].forEach(k => setCls('nm_'+k, s.night_mode === k));
+  ['crescent','full','clouds'].forEach(k => setCls('ns_'+k, s.nstyle === k));
+  ['corona','horizon','glow','sparkle'].forEach(k => setCls('ss_'+k, s.sstyle === k));
+  ['sun','partly','cloud','rain','snow','storm','fog'].forEach(k => setCls('ic_'+k, s.icon === k));
+
+  _curChildLock = s.child_lock ? 1 : 0;
+  const bcl = document.getElementById('b_child_lock');
+  if (bcl) { bcl.textContent = _curChildLock ? 'Вкл' : 'Выкл'; bcl.className = _curChildLock ? 'warm' : ''; }
+  _curAutoSleep = s.auto_sleep ? 1 : 0;
+  const bas = document.getElementById('b_auto_sleep');
+  if (bas) { bas.textContent = _curAutoSleep ? 'Вкл' : 'Выкл'; bas.className = _curAutoSleep ? 'on' : ''; }
+  const asSecs = s.auto_sleep_secs ?? 12;
+  const asl = document.getElementById('as_lbl'); if (asl) asl.textContent = asSecs + ' с';
+  const asr = document.getElementById('sl_as'); if (asr && !tmrs.as) asr.value = asSecs;
+
+  drawWxPreview(s);
+}
+
+try {
+  const secLbl = (window.STATION_CFG && window.STATION_CFG.secondary_label) || 'Вторая';
+  ['hmt_secondary','mt_secondary'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = secLbl; });
+  const hx = document.getElementById('hxfer_sec'); if (hx) hx.textContent = '→ ' + secLbl;
+  const x2 = document.getElementById('xfer_sec'); if (x2) x2.textContent = '→ На ' + secLbl;
+  setAppTheme(localStorage.getItem('smax_theme') || 'midnight');
+  const t = localStorage.getItem('smax_tab');
+  if (t && document.getElementById('tab_' + t)) showTab(t);
+} catch (e) {}
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/sw.js').catch(() => {}); }
+act('status');
+loadBridgeState();
+setInterval(() => {
+  if (document.hidden) return;
+  act('status');
+  loadBridgeState();
+}, 5000);
+</script>
+</body>
+</html>

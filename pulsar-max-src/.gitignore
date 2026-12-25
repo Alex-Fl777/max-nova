@@ -1,0 +1,32 @@
+/target/
+/build/
+/probes/java/build/
+/probes/c/build/
+/android/helper/build/
+/third_party/sendspin-cpp/src/
+*.dex
+
+# Proprietary firmware copies and station recordings stay local.
+/dump/
+*.apk
+*.so
+*.raw
+*.pcm
+*.wav
+*.tflite
+*.npy
+spotter.json
+
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*~
+__pycache__/
+*.pyc
+.venv/
+*.log
+/.claude/settings.local.json
+
+# ~/.gitignore_global ignores CLAUDE.md; this repo keeps it.
+!/CLAUDE.md
