@@ -1,4 +1,4 @@
-const CACHE = 'station-max-pwa-v23';
+const CACHE = 'station-max-pwa-v24';
 const ASSETS = ['/', '/index.html', '/manifest.json', '/icon.svg'];
 
 self.addEventListener('install', (e) => {

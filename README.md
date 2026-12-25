@@ -189,7 +189,7 @@ HUB_API_TOKEN=<token>
 
 ## Сравнение с альтернативами
 
-| Возможность | **🏆 MaxNova** | [`OpenStation Max`](https://github.com/Olegu621/OPENSTATION) | Штатная прошивка Яндекса | Чистый `pulsar-max` | `hackalice.me` / `quasard` |
+| Возможность | **🏆 MaxNova** | OpenStation Max | Штатная прошивка Яндекса | Чистый `pulsar-max` | `hackalice.me` / `quasard` |
 |---|---|---|---|---|---|
 | **Формат / подход** | **🏆 Надстройка поверх сток-ОС (без перепрошивки)** | Полная кастомная прошивка + 4K ТВ-лаунчер | Стоковая прошивка | Надстройка поверх сток-ОС | Зависит от модели |
 | **Целевые устройства** | **🏆 Станция Макс (`YNDX-00052/53`) + USB-сателлит** | Станция Макс (`0008`/`00052`/`00053`) | Все Станции | Станция Макс (`YNDX-00053`) | В основном Linux-колонки (Мини/Миди/Лайт/2) |
@@ -223,7 +223,10 @@ HUB_API_TOKEN=<token>
 - **[docs/ZIGBEE_B91.md](docs/ZIGBEE_B91.md)** — протокол Telink ZBHCI и интеграция `zha_telink` / `zigpy_telink` с Home Assistant.
 - **[docs/PWA_HTTPS.md](docs/PWA_HTTPS.md)** — настройка локального CA, HTTPS-прокси `:8443`, `config.js` и установка PWA.
 - **[docs/USER_GUIDE.md](docs/USER_GUIDE.md)** — справка по командам (онлайн и офлайн), профилям Gemini, экрану `25×16` и FAQ.
-- **[scripts/](scripts/)** — `build_pulsar.sh`, `build_ocean_dex.sh`, `deploy_station.sh`, `setup_bridge.sh`, `update.sh`, `doctor.py`.
+- **[scripts/](scripts/)** — `install_maxnova.bat`/`.sh`, `rollback_maxnova.bat`/`.sh`, `build_pulsar.sh`, `build_ocean_dex.sh`, `deploy_station.sh`, `setup_bridge.sh`, `update.sh`, `doctor.py`.
+- **[addons/maxnova-bridge/](addons/maxnova-bridge/DOCS.md)** — **Home Assistant Add-on** (установка моста в 1 клик через `repository.json`).
+- **[android-installer/](android-installer/README.md)** — лёгкий Android-установщик (**Direct LAN**, SSH `:2222`, без root на телефоне).
+- **[.github/workflows/release.yml](.github/workflows/release.yml)** — сборка и публикация готовых бинарников (`pulsar-max-stripped`, `ocean.dex`, `station-ui.tar.gz`, `MaxNovaInstaller.apk`, `SHA256SUMS`) в GitHub Releases.
 - **[docker-compose.yml](docker-compose.yml)** — быстрый запуск `gemini-live-bridge` в Docker.
 
 ---

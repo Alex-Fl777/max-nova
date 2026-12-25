@@ -1,0 +1,176 @@
+name: MaxNova Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  NDK_VERSION: 30.0.16248370
+  ANDROID_API_DEX: android-28
+  BUILD_TOOLS_DEX: 34.0.0
+
+jobs:
+  build-station:
+    name: Build Station Max artifacts
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android SDK & NDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            "ndk;$NDK_VERSION" \
+            "platforms;$ANDROID_API_DEX" \
+            "build-tools;$BUILD_TOOLS_DEX" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+
+      - name: Setup Rust toolchain (aarch64-linux-android)
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add aarch64-linux-android
+
+      - name: Cache Cargo & sendspin-cpp
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            pulsar-max-src/target
+            pulsar-max-src/build/sendspin-cpp
+            pulsar-max-src/third_party/sendspin-cpp/src
+          key: maxnova-${{ runner.os }}-${{ env.NDK_VERSION }}-${{ hashFiles('pulsar-max-src/Cargo.lock', 'pulsar-max-src/third_party/sendspin-cpp/fetch.sh', 'pulsar-max-src/third_party/sendspin-cpp/CMakeLists.txt') }}
+          restore-keys: maxnova-${{ runner.os }}-${{ env.NDK_VERSION }}-
+
+      - name: Build pulsar-max (aarch64-linux-android)
+        working-directory: pulsar-max-src
+        run: |
+          export NDK="$ANDROID_NDK_HOME"
+          make all
+          mkdir -p ../dist
+          cp build/pulsar-max ../dist/pulsar-max-stripped
+          cp build/helper.dex ../dist/helper.dex
+
+      - name: Build OceanPlay (ocean.dex)
+        run: |
+          ANDROID_JAR="$ANDROID_HOME/platforms/$ANDROID_API_DEX/android.jar"
+          BT="$ANDROID_HOME/build-tools/$BUILD_TOOLS_DEX"
+          TMP="$(mktemp -d)"
+          javac -source 8 -target 8 \
+            -bootclasspath "$ANDROID_JAR:$BT/core-lambda-stubs.jar" \
+            -d "$TMP" station-ui/OceanPlay.java
+          "$BT/d8" --min-api 28 --lib "$ANDROID_JAR" --output "$TMP" "$TMP"/*.class
+          cp "$TMP/classes.dex" dist/ocean.dex
+          rm -rf "$TMP"
+
+      - name: Package station-ui.tar.gz & AGPL source archive
+        run: |
+          VER="${GITHUB_REF_NAME:-dev}"
+          STAGE="$(mktemp -d)"
+          mkdir -p "$STAGE/station-ui/www/cgi-bin"
+          cp dist/ocean.dex "$STAGE/station-ui/ocean.dex"
+          cp station-ui/ocean_loop.sh station-ui/render.awk station-ui/start.sh \
+             station-ui/ui_daemon.sh station-ui/install_ui.sh "$STAGE/station-ui/"
+          cp station-ui/www/index.html station-ui/www/manifest.json \
+             station-ui/www/sw.js station-ui/www/icon.svg \
+             station-ui/www/config.js.example "$STAGE/station-ui/www/"
+          cp station-ui/www/cgi-bin/api "$STAGE/station-ui/www/cgi-bin/api"
+          tar -C "$STAGE" -czf dist/station-ui.tar.gz station-ui
+          rm -rf "$STAGE"
+
+          # AGPL-3.0: ship matching pulsar-max source archive alongside binary
+          tar --exclude='pulsar-max-src/target' \
+              --exclude='pulsar-max-src/build' \
+              --exclude='pulsar-max-src/third_party/sendspin-cpp/src' \
+              -czf "dist/pulsar-max-src-${VER}.tar.gz" pulsar-max-src LICENSE
+
+          (cd dist && sha256sum pulsar-max-stripped helper.dex ocean.dex station-ui.tar.gz "pulsar-max-src-${VER}.tar.gz" > SHA256SUMS)
+          ls -lh dist/
+
+      - name: Upload Station Max artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: maxnova-station
+          path: dist/*
+          if-no-files-found: error
+
+  build-installer-apk:
+    name: Build MaxNovaInstaller.apk
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            "platforms;android-34" "build-tools;34.0.0" > /dev/null
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build APK (debug-signed for direct sideloading without keystore)
+        working-directory: android-installer
+        run: |
+          gradle assembleDebug --no-daemon
+          mkdir -p ../dist-apk
+          APK="$(find app/build/outputs/apk/debug -name '*.apk' | head -n1)"
+          cp "$APK" ../dist-apk/MaxNovaInstaller.apk
+          ls -lh ../dist-apk/MaxNovaInstaller.apk
+
+      - name: Upload Installer APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: maxnova-installer-apk
+          path: dist-apk/MaxNovaInstaller.apk
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build-station, build-installer-apk]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-dist
+          merge-multiple: true
+
+      - name: Rebuild combined SHA256SUMS
+        working-directory: release-dist
+        run: |
+          sha256sum pulsar-max-stripped helper.dex ocean.dex station-ui.tar.gz MaxNovaInstaller.apk pulsar-max-src-*.tar.gz > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" release-dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "MaxNova $GITHUB_REF_NAME" \
+            --generate-notes

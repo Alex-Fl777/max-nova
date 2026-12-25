@@ -687,6 +687,38 @@
         <button onclick="window.open((window.STATION_CFG&&window.STATION_CFG.ha_url)||'/','_blank')">Home Assistant</button>
         <button onclick="act('sync_time')">↻ Синхр. время</button>
       </div>
+      <button style="margin-top:8px;width:100%" onclick="toggleSetupWizard()">🛠 Мастер первого запуска</button>
+      <div id="setup_wizard" style="display:none;margin-top:12px">
+        <div class="hint" id="sw_state" style="margin-bottom:8px">Загрузка настроек моста...</div>
+        <div class="sec-lbl">Gemini API-ключи (через запятую)</div>
+        <input id="sw_gkeys" type="password" placeholder="Оставьте пустым, чтобы не менять" style="width:100%;margin-bottom:6px">
+        <div class="sec-lbl">SOCKS5/HTTP прокси (опционально)</div>
+        <input id="sw_proxy" type="password" placeholder="socks5://user:pass@host:port" style="width:100%;margin-bottom:6px">
+        <div class="sec-lbl">Home Assistant URL</div>
+        <input id="sw_ha_url" type="text" placeholder="http://192.168.1.100:8123" style="width:100%;margin-bottom:6px">
+        <div class="sec-lbl">Home Assistant Token (long-lived)</div>
+        <input id="sw_ha_tok" type="password" placeholder="Оставьте пустым, чтобы не менять" style="width:100%;margin-bottom:6px">
+        <div class="sec-lbl">IP Станции Макс</div>
+        <input id="sw_st_ip" type="text" placeholder="192.168.1.50" style="width:100%;margin-bottom:6px">
+        <div class="sec-lbl">Основная колонка (media_player.*)</div>
+        <input id="sw_mp1" type="text" placeholder="media_player.station_max" style="width:100%;margin-bottom:6px">
+        <div class="sec-lbl">Вторая колонка (опционально)</div>
+        <input id="sw_mp2" type="text" placeholder="media_player.second_speaker" style="width:100%;margin-bottom:6px">
+        <div class="sec-lbl">Подпись второй колонки в PWA</div>
+        <input id="sw_sec_lbl" type="text" placeholder="Вторая" style="width:100%;margin-bottom:6px">
+        <div class="sec-lbl">Провайдер списков</div>
+        <select id="sw_todo" style="width:100%;margin-bottom:10px">
+          <option value="ha_todo">Home Assistant To-Do</option>
+          <option value="todoist">Todoist</option>
+          <option value="vikunja">Vikunja</option>
+          <option value="do_api">External REST API</option>
+        </select>
+        <div class="grid2">
+          <button class="on" onclick="saveSetupWizard()">Сохранить</button>
+          <button onclick="toggleSetupWizard()">Закрыть</button>
+        </div>
+        <div class="hint" id="sw_msg" style="margin-top:8px"></div>
+      </div>
     </div>
   </section>
   <!-- DEDICATED FULL WIKI SECTION -->
@@ -1399,8 +1431,77 @@ try {
   if (t && document.getElementById('tab_' + t)) showTab(t);
 } catch (e) {}
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/sw.js').catch(() => {}); }
+async function loadSetupWizard(autoOpen) {
+  try {
+    const r = await fetch(BRIDGE_API + '/api/setup', { cache: 'no-store' });
+    const d = await r.json();
+    if (!d.ok) return;
+    const st = document.getElementById('sw_state');
+    if (st) {
+      st.textContent = d.configured
+        ? `Настроено ✓ · Gemini ключей: ${d.gemini_key_count} · HA токен: задан`
+        : 'Требуется настройка: укажите ключи Gemini, HA URL и токен.';
+    }
+    const gkeys = document.getElementById('sw_gkeys');
+    if (gkeys) gkeys.placeholder = d.has_gemini_key ? `Уже задано ключей: ${d.gemini_key_count} (пусто = не менять)` : 'AIza...';
+    const htok = document.getElementById('sw_ha_tok');
+    if (htok) htok.placeholder = d.has_ha_token ? 'Токен уже задан (пусто = не менять)' : 'eyJ...';
+    const prx = document.getElementById('sw_proxy');
+    if (prx) prx.placeholder = d.gemini_proxy_set ? 'Прокси задан (пусто = не менять)' : 'socks5://user:pass@host:port';
+    if (document.getElementById('sw_ha_url')) document.getElementById('sw_ha_url').value = d.ha_url || '';
+    if (document.getElementById('sw_st_ip')) document.getElementById('sw_st_ip').value = d.station_ip || '';
+    if (document.getElementById('sw_mp1')) document.getElementById('sw_mp1').value = d.music_player || '';
+    if (document.getElementById('sw_mp2')) document.getElementById('sw_mp2').value = d.music_secondary_player || '';
+    if (document.getElementById('sw_todo')) document.getElementById('sw_todo').value = d.todo_provider || 'ha_todo';
+    const sl = document.getElementById('sw_sec_lbl');
+    if (sl) sl.value = (window.STATION_CFG && window.STATION_CFG.secondary_label) || '';
+    if (autoOpen && !d.configured) {
+      const box = document.getElementById('setup_wizard');
+      if (box) box.style.display = 'block';
+    }
+  } catch (e) {}
+}
+function toggleSetupWizard() {
+  const box = document.getElementById('setup_wizard');
+  if (!box) return;
+  const open = box.style.display === 'none';
+  box.style.display = open ? 'block' : 'none';
+  if (open) loadSetupWizard(false);
+}
+async function saveSetupWizard() {
+  const msg = document.getElementById('sw_msg');
+  if (msg) msg.textContent = 'Сохраняю...';
+  try {
+    const payload = {
+      GEMINI_API_KEYS: (document.getElementById('sw_gkeys').value || '').trim(),
+      GEMINI_PROXY: (document.getElementById('sw_proxy').value || '').trim(),
+      HA_URL: (document.getElementById('sw_ha_url').value || '').trim(),
+      HA_TOKEN: (document.getElementById('sw_ha_tok').value || '').trim(),
+      STATION_IP: (document.getElementById('sw_st_ip').value || '').trim(),
+      MUSIC_PLAYER: (document.getElementById('sw_mp1').value || '').trim(),
+      MUSIC_SECONDARY_PLAYER: (document.getElementById('sw_mp2').value || '').trim(),
+      TODO_PROVIDER: document.getElementById('sw_todo').value || 'ha_todo',
+      secondary_label: (document.getElementById('sw_sec_lbl').value || '').trim(),
+      push_station_cfg: !!(document.getElementById('sw_sec_lbl').value || '').trim(),
+    };
+    const r = await bPost('/api/setup', payload);
+    if (r.ok) {
+      document.getElementById('sw_gkeys').value = '';
+      document.getElementById('sw_ha_tok').value = '';
+      document.getElementById('sw_proxy').value = '';
+      if (msg) msg.textContent = `Сохранено (${(r.updated_keys || []).length} полей)` + (r.station_cfg_updated ? ' + config.js обновлён' : '') + '.';
+      loadSetupWizard(false);
+    } else if (msg) {
+      msg.textContent = 'Ошибка: ' + (r.error || 'не удалось сохранить');
+    }
+  } catch (e) {
+    if (msg) msg.textContent = 'Нет связи с мостом :9091';
+  }
+}
+
 act('status');
 loadBridgeState();
+loadSetupWizard(true);
 setInterval(() => {
   if (document.hidden) return;
   act('status');

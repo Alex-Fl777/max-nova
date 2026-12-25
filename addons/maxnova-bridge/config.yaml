@@ -1,0 +1,58 @@
+name: "MaxNova Gemini Live Bridge"
+version: "1.0.0"
+slug: "maxnova_bridge"
+description: "Gemini Live voice bridge (:9090), HTTP API (:9091), and HTTPS PWA proxy (:8443) for Yandex Station Max."
+url: "https://github.com/Alex-Fl777/max-nova"
+arch:
+  - aarch64
+  - amd64
+  - armv7
+startup: application
+boot: auto
+init: false
+host_network: false
+homeassistant_api: true
+ports:
+  9090/tcp: 9090
+  9091/tcp: 9091
+  8443/tcp: 8443
+ports_description:
+  9090/tcp: "Full-duplex TCP audio bridge for pulsar-max"
+  9091/tcp: "HTTP REST API (timers, alarms, music, setup wizard)"
+  8443/tcp: "Same-origin HTTPS proxy for mobile PWA & /ca.crt"
+options:
+  gemini_api_keys: ""
+  gemini_model: "gemini-4-live"
+  gemini_voice: "ru-ru-podcaster-1"
+  gemini_proxy: ""
+  ha_url: "http://supervisor/core"
+  ha_token: ""
+  station_ip: ""
+  station_ssh_port: 2222
+  music_player: ""
+  music_secondary_player: ""
+  todo_provider: "ha_todo"
+  ha_todo_entity: "todo.shopping_list"
+  tz_offset_hours: 3
+  whisper_gain: 0.35
+  idle_close_s: 35
+  enable_https_pwa: true
+  bridge_ip: ""
+schema:
+  gemini_api_keys: password
+  gemini_model: str
+  gemini_voice: str
+  gemini_proxy: str?
+  ha_url: str
+  ha_token: password?
+  station_ip: str
+  station_ssh_port: int
+  music_player: str?
+  music_secondary_player: str?
+  todo_provider: "list(ha_todo|todoist|vikunja|do_api)"
+  ha_todo_entity: str?
+  tz_offset_hours: int
+  whisper_gain: float
+  idle_close_s: int
+  enable_https_pwa: bool
+  bridge_ip: str?

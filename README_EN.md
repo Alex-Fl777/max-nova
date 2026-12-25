@@ -90,7 +90,7 @@ flowchart LR
 
 ## Feature Comparison
 
-| Feature | **🏆 MaxNova** | [`OpenStation Max`](https://github.com/Olegu621/OPENSTATION) | Stock Yandex Firmware | Vanilla `pulsar-max` | `hackalice.me` / `quasard` |
+| Feature | **🏆 MaxNova** | OpenStation Max | Stock Yandex Firmware | Vanilla `pulsar-max` | `hackalice.me` / `quasard` |
 |---|---|---|---|---|---|
 | **Architecture / Approach** | **🏆 Lightweight overlay (no reflashing)** | Full custom firmware + 4K TV launcher | Stock firmware | Overlay | Depends on model |
 | **External Bridge Server** | Linux / Docker (`gemini_live_bridge`) | **🏆 Standalone (all on speaker)** | Yandex Cloud | Home Assistant | Local / cloud |

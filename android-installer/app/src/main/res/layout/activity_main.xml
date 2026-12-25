@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#090d14"
+    android:padding="18dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="MaxNova Installer"
+            android:textColor="#eaf1ff"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Direct LAN установка на рутованную Станцию Макс (SSH :2222). Без root на телефоне и без перепрошивки разделов."
+            android:textColor="#8ea0b8"
+            android:textSize="13sp" />
+
+        <EditText
+            android:id="@+id/etIp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:hint="IP Станции Макс (напр. 192.168.1.50)"
+            android:inputType="text"
+            android:textColor="#eaf1ff"
+            android:textColorHint="#6b7c93" />
+
+        <EditText
+            android:id="@+id/etPort"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="SSH порт (по умолчанию 2222)"
+            android:inputType="number"
+            android:text="2222"
+            android:textColor="#eaf1ff"
+            android:textColorHint="#6b7c93" />
+
+        <EditText
+            android:id="@+id/etPass"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="Пароль root SSH (если задан)"
+            android:inputType="textPassword"
+            android:textColor="#eaf1ff"
+            android:textColorHint="#6b7c93" />
+
+        <EditText
+            android:id="@+id/etBaseUrl"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="URL релиза / зеркала"
+            android:inputType="textUri"
+            android:text="https://github.com/Alex-Fl777/max-nova/releases/latest/download"
+            android:textColor="#eaf1ff"
+            android:textColorHint="#6b7c93" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnInstall"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Установить" />
+
+            <Space
+                android:layout_width="10dp"
+                android:layout_height="1dp" />
+
+            <Button
+                android:id="@+id/btnRollback"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Откатить (.bak)" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvLog"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="#121824"
+            android:fontFamily="monospace"
+            android:minHeight="220dp"
+            android:padding="12dp"
+            android:text="Готово к работе."
+            android:textColor="#b8cae0"
+            android:textSize="12sp" />
+    </LinearLayout>
+</ScrollView>

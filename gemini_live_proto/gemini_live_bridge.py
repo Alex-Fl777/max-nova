@@ -655,6 +655,132 @@ async def _start_http_api() -> None:
         mode = _set_assistant_mode(str(body.get("mode") or "default"))
         return jresp({"ok": True, "mode": mode})
 
+    _SETUP_ENV_KEYS = (
+        "GEMINI_API_KEYS",
+        "GEMINI_MODEL",
+        "GEMINI_VOICE",
+        "GEMINI_PROXY",
+        "HA_URL",
+        "HA_TOKEN",
+        "STATION_IP",
+        "STATION_SSH_PORT",
+        "MUSIC_PLAYER",
+        "MUSIC_SECONDARY_PLAYER",
+        "TODO_PROVIDER",
+    )
+
+    def _env_local_path() -> Path:
+        return Path(__file__).resolve().parent / ".env.local"
+
+    def _read_env_map(path: Path) -> dict[str, str]:
+        out: dict[str, str] = {}
+        if not path.exists():
+            return out
+        for raw in path.read_text(encoding="utf-8", errors="replace").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            out[k.strip()] = v.strip().strip('"').strip("'")
+        return out
+
+    def _write_env_updates(path: Path, updates: dict[str, str]) -> None:
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines() if path.exists() else []
+        seen: set[str] = set()
+        new_lines: list[str] = []
+        for raw in lines:
+            stripped = raw.strip()
+            if stripped and not stripped.startswith("#") and "=" in stripped:
+                k = stripped.split("=", 1)[0].strip()
+                if k in updates:
+                    new_lines.append(f"{k}={updates[k]}")
+                    seen.add(k)
+                    continue
+            new_lines.append(raw)
+        for k, v in updates.items():
+            if k not in seen:
+                new_lines.append(f"{k}={v}")
+        tmp = path.with_suffix(".local.tmp")
+        tmp.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
+        try:
+            os.chmod(tmp, 0o600)
+        except Exception:
+            pass
+        tmp.replace(path)
+
+    async def handle_setup_get(_req: web.Request) -> web.Response:
+        """Returns masked configuration state for the PWA first-run Setup Wizard."""
+        keys = gs.get_keys()
+        ha_url = os.environ.get("HA_URL", "").strip()
+        ha_token = os.environ.get("HA_TOKEN", "").strip()
+        proxy = os.environ.get("GEMINI_PROXY", "").strip()
+        station_ip = os.environ.get("STATION_IP", "").strip()
+        return jresp({
+            "ok": True,
+            "configured": bool(keys and ha_url and ha_token),
+            "has_gemini_key": bool(keys),
+            "gemini_key_count": len(keys),
+            "gemini_model": os.environ.get("GEMINI_MODEL", "gemini-4-live").strip(),
+            "gemini_voice": os.environ.get("GEMINI_VOICE", "ru-ru-podcaster-1").strip(),
+            "gemini_proxy_set": bool(proxy),
+            "ha_url": ha_url,
+            "has_ha_token": bool(ha_token),
+            "station_ip": station_ip,
+            "station_ssh_port": os.environ.get("STATION_SSH_PORT", "2222").strip(),
+            "music_player": os.environ.get("MUSIC_PLAYER", "").strip(),
+            "music_secondary_player": os.environ.get("MUSIC_SECONDARY_PLAYER", "").strip(),
+            "todo_provider": os.environ.get("TODO_PROVIDER", "ha_todo").strip(),
+        })
+
+    async def handle_setup_post(req: web.Request) -> web.Response:
+        """Updates allowlisted .env.local keys from the PWA Setup Wizard (never echoes secrets)."""
+        import subprocess
+        body = await req.json()
+        updates: dict[str, str] = {}
+        for k in _SETUP_ENV_KEYS:
+            if k not in body:
+                continue
+            val = str(body.get(k) or "").strip().replace("\n", "").replace("\r", "")
+            # Leave secret fields untouched when submitted empty.
+            if k in ("GEMINI_API_KEYS", "HA_TOKEN", "GEMINI_PROXY") and not val:
+                continue
+            updates[k] = val
+        if body.get("clear_proxy"):
+            updates["GEMINI_PROXY"] = ""
+        if updates:
+            env_path = _env_local_path()
+            _write_env_updates(env_path, updates)
+            for k, v in updates.items():
+                os.environ[k] = v
+            if updates.get("STATION_IP"):
+                os.environ["STATION_UI_URL"] = f"http://{updates['STATION_IP']}:8088"
+        station_cfg_ok = None
+        sec_label = str(body.get("secondary_label") or "").strip()
+        if body.get("push_station_cfg") and (sec_label or updates.get("HA_URL")):
+            cfg_obj: dict[str, str] = {}
+            if updates.get("HA_URL") or os.environ.get("HA_URL"):
+                cfg_obj["ha_url"] = updates.get("HA_URL") or os.environ.get("HA_URL", "")
+            if sec_label:
+                cfg_obj["secondary_label"] = sec_label[:24]
+            js_cfg = "window.STATION_CFG = " + json.dumps(cfg_obj, ensure_ascii=False, indent=2) + ";\n"
+            try:
+                p = subprocess.Popen(
+                    ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=6",
+                     "-p", gs._station_ssh_port(), f"root@{gs._station_ssh_host()}",
+                     "cat > /data/station-ui/www/config.js.tmp && mv -f /data/station-ui/www/config.js.tmp /data/station-ui/www/config.js"],
+                    stdin=subprocess.PIPE, stderr=subprocess.PIPE,
+                )
+                p.communicate(js_cfg.encode("utf-8"), timeout=10)
+                station_cfg_ok = (p.returncode == 0)
+            except Exception:
+                station_cfg_ok = False
+        return jresp({
+            "ok": True,
+            "updated_keys": sorted(updates.keys()),
+            "configured": bool(gs.get_keys() and os.environ.get("HA_URL", "").strip() and os.environ.get("HA_TOKEN", "").strip()),
+            "station_cfg_updated": station_cfg_ok,
+        })
+
     async def handle_update_check(_req: web.Request) -> web.Response:
         """Check UPDATE_BASE_URL (with UPDATE_MIRROR_URL fallback) for channel manifest."""
         base_url = os.environ.get("UPDATE_BASE_URL", "").strip().rstrip("/")
@@ -876,6 +1002,7 @@ async def _start_http_api() -> None:
         ("/api/shopping", handle_shopping),
         ("/api/care", handle_care),
         ("/api/update/check", handle_update_check),
+        ("/api/setup", handle_setup_get),
     ]:
         app.router.add_get(p, fn)
         app.router.add_options(p, handle_options)
@@ -899,6 +1026,7 @@ async def _start_http_api() -> None:
         ("/api/alert/upload", handle_alert_upload),
         ("/api/ringing/stop", handle_ringing_stop),
         ("/api/mode", handle_mode),
+        ("/api/setup", handle_setup_post),
     ]:
         app.router.add_post(p, fn)
         app.router.add_options(p, handle_options)
