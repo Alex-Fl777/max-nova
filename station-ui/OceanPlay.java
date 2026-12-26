@@ -1,6 +1,5 @@
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
-import android.media.audiofx.LoudnessEnhancer;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
@@ -77,15 +76,6 @@ public class OceanPlay {
             mp.prepare();
 
             float curVol = readVolume(volPath, 1.0f);
-            LoudnessEnhancer booster = null;
-            try {
-                booster = new LoudnessEnhancer(mp.getAudioSessionId());
-                booster.setEnabled(curVol > 1.0f);
-                if (curVol > 1.0f) {
-                    booster.setTargetGain((int) Math.round((curVol - 1.0f) * 1200.0f)); // up to +12 dB
-                }
-            } catch (Exception ignored) {
-            }
             float playerVol = Math.min(1.0f, curVol);
             mp.setVolume(playerVol, playerVol);
             mp.start();
@@ -98,20 +88,10 @@ public class OceanPlay {
                     curVol = nextVol;
                     float pv = Math.min(1.0f, curVol);
                     mp.setVolume(pv, pv);
-                    if (booster != null) {
-                        try {
-                            booster.setEnabled(curVol > 1.0f);
-                            booster.setTargetGain(curVol > 1.0f ? (int) Math.round((curVol - 1.0f) * 1200.0f) : 0);
-                        } catch (Exception ignored) {
-                        }
-                    }
                 }
                 if (!mp.isPlaying() && !errorOccurred[0]) {
                     break;
                 }
-            }
-            if (booster != null) {
-                try { booster.release(); } catch (Exception ignored) {}
             }
         } catch (InterruptedException ignored) {
             // Clean exit on signal
